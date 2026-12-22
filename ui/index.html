@@ -260,6 +260,11 @@ select{font:inherit;font-size:12.5px;padding:5px;border-radius:6px;border:1px so
 .tim td:first-child{text-align:left;padding-left:0;font-family:var(--f-body);color:var(--text)}
 .tim td input{width:92px;text-align:right}
 .tim tbody tr{border-top:1px solid var(--line)}
+.tim tr.cur td{color:var(--text)}
+.tim tr.cur td:first-child{color:var(--cyan)}
+#tim-ex th{vertical-align:bottom}
+#tim-ex th:not(:first-child){width:17%}
+.tim-wrap{overflow-x:auto}
 
 /* tab highlight: loadsheet ready and not seen yet (no blinking, Etienne's choice) */
 .tab.attn{border-color:var(--ok);color:var(--ok)}
@@ -377,7 +382,6 @@ select{font:inherit;font-size:12.5px;padding:5px;border-radius:6px;border:1px so
   <div class="bar" id="packs-bar" hidden><i id="packs-fill"></i></div>
   <span class="hint" id="packs-note" hidden data-i18n="packs.keep_flying"></span>
   <button class="btn primary small" id="packs-go" data-act="packs_download" hidden></button>
-  <button class="btn small" id="packs-later" data-act="packs_later" hidden data-i18n="packs.later"></button>
   <button class="btn small" id="packs-cancel" data-act="packs_cancel" hidden data-i18n="packs.cancel"></button>
   <button class="btn primary small" id="packs-retry" data-act="packs_download" hidden data-i18n="packs.retry"></button>
   <button class="btn small" id="packs-ok" data-act="packs_ok" hidden data-i18n="packs.ok"></button>
@@ -415,7 +419,7 @@ select{font:inherit;font-size:12.5px;padding:5px;border-radius:6px;border:1px so
 
     <!-- Notices: only when they apply -->
     <div class="banner warn" id="b-beacon" hidden data-i18n="seq.beacon_hold"></div>
-    <div class="banner warn" id="b-exclusion" hidden></div>
+    <div class="banner warn" id="b-exclusion" style="white-space:pre-line" hidden></div>
     <div class="banner warn" id="fsd-missing" hidden data-i18n="data.fsd_missing"></div>
     <div id="lf" class="banner warn" hidden>
       <strong data-i18n="lf.title"></strong>
@@ -468,6 +472,7 @@ select{font:inherit;font-size:12.5px;padding:5px;border-radius:6px;border:1px so
       <!-- Takes the rest of the line: when it is too short (long FR/DE labels), only Reset wraps, on the right (#SL30). -->
       <div class="cmd-btns">
         <span class="hint" id="in-flight-note" hidden data-i18n="seq.in_flight"></span>
+        <span class="hint" id="packs-required-note" hidden data-i18n="packs.required"></span>
         <button class="btn primary big" data-act="start_loading" id="btn-start" data-i18n="seq.start_loading"></button>
         <button class="btn primary big" data-act="start_turnaround" id="btn-turn" data-i18n="seq.turnaround"></button>
         <button class="btn primary big" data-act="start_ron" id="btn-ron" data-i18n="seq.ron"></button>
@@ -523,7 +528,6 @@ select{font:inherit;font-size:12.5px;padding:5px;border-radius:6px;border:1px so
 
     <div class="foot">
       <span class="status" id="update"></span>
-      <button class="btn xs" id="packs-remind" data-act="packs_reopen" hidden data-i18n="packs.remind"></button>
       <span class="sp"></span>
       <span class="status t-muted" id="version"></span>
       <button class="link" data-act="open_simchecklist" data-i18n="tools.simchecklist"></button>
@@ -590,6 +594,8 @@ select{font:inherit;font-size:12.5px;padding:5px;border-radius:6px;border:1px so
             <button class="sw" role="switch" data-key="rp_enabled"></button></div>
           <div class="set-row"><div><div class="h" data-i18n="set.skip_briefing"></div><div class="d" data-i18n="set.skip_briefing.d"></div></div>
             <button class="sw" role="switch" data-key="skip_crew_briefing"></button></div>
+          <div class="set-row"><div><div class="h" data-i18n="set.ta_simultaneous"></div><div class="d" data-i18n="set.ta_simultaneous.d"></div></div>
+            <button class="sw" role="switch" data-key="ta_simultaneous"></button></div>
           <div class="set-head label" data-i18n="set.chocks"></div>
           <div class="set-row"><div><div class="h" data-i18n="set.manual_chocks"></div><div class="d" data-i18n="set.manual_chocks.d"></div></div>
             <button class="sw" role="switch" data-key="manual_chocks"></button></div>
@@ -602,11 +608,6 @@ select{font:inherit;font-size:12.5px;padding:5px;border-radius:6px;border:1px so
             <button class="sw" role="switch" data-key="gpu_enabled"></button></div>
           <div class="set-row sub" id="row-gpu-toliss"><div><div class="h" data-i18n="set.gpu_toliss"></div><div class="d" data-i18n="set.gpu_toliss.d"></div></div>
             <button class="sw" role="switch" data-key="gpu_toliss_early"></button></div>
-          <div class="set-head label" data-i18n="set.people_head"></div>
-          <div class="set-row"><div><div class="h" data-i18n="set.people"></div><div class="d" data-i18n="set.people.d"></div></div>
-            <div class="seg" data-key="people_detail">
-              <button data-val="full" data-i18n="set.people.full"></button><button data-val="reduced" data-i18n="set.people.reduced"></button><button data-val="minimal" data-i18n="set.people.minimal"></button>
-            </div></div>
           <div class="set-head label" data-i18n="set.beacons_head"></div>
           <div class="set-row"><div><div class="h" data-i18n="set.beacons"></div><div class="d" data-i18n="set.beacons.d"></div></div>
             <div class="seg" data-key="vehicle_beacons">
@@ -629,6 +630,16 @@ select{font:inherit;font-size:12.5px;padding:5px;border-radius:6px;border:1px so
             <div class="set-row"><div><div class="h" data-i18n="set.event_factor"></div><div class="d" id="ef-d"></div></div>
               <div class="rng"><input type="range" min="0.1" max="1" step="0.01" data-set="custom_event_duration_factor"><span class="mono" data-out="custom_event_duration_factor"></span></div></div>
           </div>
+          <div id="tim-ex" hidden>
+            <div class="set-head label" data-i18n="set.ex.head"></div>
+            <div class="d" id="tim-ex-name"></div>
+            <div class="tim-wrap"><table class="tim">
+              <thead><tr><th data-i18n="set.ex.preset"></th><th data-i18n="set.ex.dep"></th><th data-i18n="set.ex.ta"></th>
+                <th data-i18n="set.ex.ta_simul"></th><th data-i18n="set.ex.ron"></th></tr></thead>
+              <tbody id="tim-ex-rows"></tbody>
+            </table></div>
+            <div class="d" data-i18n="set.ex.note"></div>
+          </div>
           <div class="set-row"><div><div class="h" data-i18n="set.event_chance"></div><div class="d" data-i18n="set.event_chance.d"></div></div>
             <div class="rng"><input type="range" min="0" max="100" step="1" data-set="event_chance" data-pct="1"><span class="mono" data-out="event_chance"></span></div></div>
           <div class="set-row"><div><div class="h" data-i18n="set.pax_var"></div><div class="d" data-i18n="set.pax_var.d"></div></div>
@@ -640,6 +651,10 @@ select{font:inherit;font-size:12.5px;padding:5px;border-radius:6px;border:1px so
             <div class="rng"><input type="range" min="0" max="1" step="0.01" data-set="volume"><span class="mono" data-out="volume"></span></div></div>
           <div class="set-row"><div><div class="h" data-i18n="set.mute"></div><div class="d" data-i18n="set.mute.d"></div></div>
             <button class="sw" role="switch" data-key="muted"></button></div>
+          <div class="set-row"><div><div class="h" data-i18n="set.ext_sounds"></div><div class="d" data-i18n="set.ext_sounds.d"></div></div>
+            <button class="sw" role="switch" data-key="ext_sounds"></button></div>
+          <div class="set-row sub"><div><div class="h" data-i18n="set.ext_volume"></div></div>
+            <div class="rng"><input type="range" min="0" max="1" step="0.01" data-set="ext_volume"><span class="mono" data-out="ext_volume"></span></div></div>
           <div class="set-row"><div><div class="h" data-i18n="set.music"></div><div class="d" data-i18n="set.music.d"></div></div>
             <button class="sw" role="switch" data-key="boarding_music"></button></div>
           <div class="set-row sub"><div><div class="h" data-i18n="set.music_vol"></div></div>
@@ -692,6 +707,8 @@ select{font:inherit;font-size:12.5px;padding:5px;border-radius:6px;border:1px so
         <div class="set-pane" id="p-dev" hidden>
           <div class="set-row"><div><div class="h" data-i18n="set.dev_mode"></div><div class="d" data-i18n="set.dev_mode.d"></div></div>
             <button class="sw" role="switch" data-key="dev_mode"></button></div>
+          <div class="set-row"><div><div class="h" data-i18n="set.sounds_reload"></div><div class="d" data-i18n="set.sounds_reload.d"></div></div>
+            <button class="btn small" data-act="sounds_reload" data-i18n="set.sounds_reload.btn"></button></div>
         </div>
 
         <div class="set-pane" id="p-credits" hidden>
@@ -1122,6 +1139,7 @@ select{font:inherit;font-size:12.5px;padding:5px;border-radius:6px;border:1px so
     enable("btn-turn", S.can_start);
     enable("btn-ron", S.can_start);
     show("in-flight-note", S.mode === "in_flight");
+    show("packs-required-note", S.mode !== "in_flight" && !!S.packs_required);
   }
 
   // ---- Operations list (SLM_State.steps) -------------------------
@@ -1281,9 +1299,6 @@ select{font:inherit;font-size:12.5px;padding:5px;border-radius:6px;border:1px so
     var up = S.update_status;
     $("update").className = "status" + (up && up.tone ? " t-" + up.tone : "");
     text("update", up ? tr(up.tr, up.text) : "");
-    // "Later" was pressed on the vehicle packs banner: small button to bring it back (a code update message comes first).
-    var PK = S.packs;
-    show("packs-remind", !!PK && PK.later && (PK.state === "absent" || PK.state === "update") && !(up && up.tone === "info"));
     text("version", S.version ? "v" + S.version : "");
   }
 
@@ -1293,7 +1308,7 @@ select{font:inherit;font-size:12.5px;padding:5px;border-radius:6px;border:1px so
   function renderPacks() {
     var P = S && S.packs, st = P ? P.state : "idle";
     var offer = st === "absent" || st === "update";
-    var banner = !!P && st !== "idle" && !(offer && P.later);
+    var banner = !!P && st !== "idle";
     var cls = "banner warn", msg = "";
     if (st === "absent") msg = t("packs.absent");
     else if (st === "update" && P.missing) msg = t("packs.missing", { n: P.missing });
@@ -1313,7 +1328,6 @@ select{font:inherit;font-size:12.5px;padding:5px;border-radius:6px;border:1px so
     show("packs-note", st === "downloading");
     show("packs-go", offer);
     if (offer) text("packs-go", t(st === "absent" ? "packs.download_btn" : "packs.update_btn", { mb: mb(P.todo_mb) }));
-    show("packs-later", offer && !P.missing);
     show("packs-cancel", st === "downloading");
     show("packs-retry", st === "error");
     show("packs-ok", st === "done");
@@ -1553,30 +1567,17 @@ select{font:inherit;font-size:12.5px;padding:5px;border-radius:6px;border:1px so
   var langKey = null;
   var musicKey = null;
 
-  // Custom timing parameters: setting "custom_<name>", reference value in
-  // SLM_State.preset_values.<preset>[ref], shown with <dec> decimals.
-  var TIMINGS = [
-    ["pax_time_per_passenger", null, 2, 0.1, 1],
-    ["pax_time_variation", null, 2, 0.1, 1, true],
-    ["disembark_pax_time_per_passenger", null, 2, 0.1, 1],
-    ["disembark_pax_time_variation", null, 2, 0.1, 1, true],
-    ["cargo_time_per_kg_min", null, 3, 0.01, 3],
-    ["cargo_time_per_kg_max", null, 3, 0.01, 3],
-    ["disembark_cargo_time_per_kg_min", null, 3, 0.01, 3],
-    ["disembark_cargo_time_per_kg_max", null, 3, 0.01, 3],
-    ["fuel_time_per_kg", null, 3, 0.001, 3],
-    ["catering_time_per_pax", null, 1, 0.5, 1],
-    ["cleaning_time_per_pax", null, 1, 0.5, 1],
-    ["crew_briefing_min", "crew_briefing_time_min", 0, 10, 0],
-    ["crew_briefing_max", "crew_briefing_time_max", 0, 10, 0]
-  ];
+  // Custom preset (#SL100, lot 8): setting "custom_<name>" (whole number 1-8), reference value in
+  // SLM_State.preset_values.<preset>.<name>. F (6.3.0): fuel hose flow, shown in the unit of the user.
+  var TIMINGS = ["x", "n", "f"];
   var timingsBuilt = false;
   function buildTimings() {
     if (timingsBuilt) return;
     timingsBuilt = true;
     $("tim-rows").innerHTML = TIMINGS.map(function (r) {
-      return "<tr><td data-i18n=\"set.tim." + r[0] + "\">" + esc(t("set.tim." + r[0])) + "</td>" +
-             "<td><input type=\"number\" min=\"0\" step=\"" + r[3] + "\" data-set=\"custom_" + r[0] + "\" data-dec=\"" + r[2] + "\"></td>" +
+      return "<tr><td><span data-i18n=\"set.tim." + r + "\">" + esc(t("set.tim." + r)) + "</span>" +
+             (r === "f" ? "<div class=\"d mono\" id=\"tim-flow\"></div>" : "") + "</td>" +
+             "<td><input type=\"number\" min=\"1\" max=\"8\" step=\"1\" data-set=\"custom_" + r + "\" data-dec=\"0\"></td>" +
              "<td data-ref=\"realistic\"></td><td data-ref=\"fast\"></td><td data-ref=\"veryfast\"></td></tr>";
     }).join("");
   }
@@ -1643,12 +1644,31 @@ select{font:inherit;font-size:12.5px;padding:5px;border-radius:6px;border:1px so
         var r = TIMINGS[i];
         tr.querySelectorAll("[data-ref]").forEach(function (td) {
           var p = P[td.dataset.ref] || {};
-          var s = (r[5] ? "±" : "") + fixed(p[r[1] || r[0]], r[4]);
+          var s = String(p[r] || "");
           if (td.textContent !== s) td.textContent = s;
         });
       });
+      var F = Number(C.custom_f) || 1, lbs = S.unit === "lbs";
+      text("tim-flow", t("set.tim.flow", { f: F, flow: num(18.9 * 60 * F * (lbs ? 2.20462 : 1)), unit: S.unit || "kg" }));
       var f = Number(C.custom_event_duration_factor) || 0.7;
       text("ef-d", t("set.event_factor.d", { min: Math.round(600 * f / 60) }));
+    }
+
+    // Expected durations of each preset (#SL100): SLM_State.timing_examples, seconds, shown in minutes
+    var EX = S.timing_examples;
+    show("tim-ex", !!EX);
+    if (EX) {
+      text("tim-ex-name", t(EX.ref ? "set.ex.ref" : "set.ex.flight", { icao: EX.icao, pax: EX.pax }));
+      var rows = ["realistic", "fast", "veryfast", "custom"].map(function (p) {
+        var r = (EX.rows || {})[p] || {};
+        var name = t("set.preset." + p) + (p === "custom" ? " · X " + EX.x + " · N " + EX.n + " · F " + EX.f : "");
+        return "<tr" + (C.timing_preset === p ? " class=\"cur\"" : "") + "><td>" + esc(name) + "</td>" +
+          ["dep", "ta", "ta_simul", "ron"].map(function (k) {
+            return "<td>" + Math.round((Number(r[k]) || 0) / 60) + "</td>";
+          }).join("") + "</tr>";
+      }).join("");
+      var body = $("tim-ex-rows");
+      if (body.dataset.html !== rows) { body.innerHTML = rows; body.dataset.html = rows; }
     }
 
     // Boarding music track ("" = random), from SLM_State.music_files

@@ -151,6 +151,41 @@ svg#map *{pointer-events:none} svg#map [data-hdl],svg#map [data-veh],svg#map [da
 .empty h2{margin:0;font-size:15px}
 .hint{font-size:11px;color:var(--muted);line-height:1.45}
 label.chk{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--text2)}
+/* Community view (#SL80) */
+.mode{display:inline-grid;grid-auto-flow:column}
+.mode button{padding:0 14px;min-height:28px}
+.cm-left{width:320px;flex-shrink:0;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;zoom:var(--uiz,1)}
+.cm-center{flex:1;min-width:0;overflow-y:auto;padding:16px 20px;display:flex;flex-direction:column;gap:12px;zoom:var(--uiz,1)}
+.cm-right{width:300px;flex-shrink:0;background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;zoom:var(--uiz,1)}
+.cm-card{margin:10px 8px 6px;padding:10px;border:1px solid var(--line2);border-radius:8px;background:var(--bg);display:flex;flex-direction:column;gap:6px}
+.cm-code{font-family:var(--f-mono);font-size:13px;letter-spacing:.06em;color:var(--accent);background:#1A1608;border:1px dashed #5C4A14;border-radius:6px;padding:5px 8px;text-align:center;width:100%;box-sizing:border-box}
+.cm-list{flex:1;overflow-y:auto;padding:0 8px 8px;display:flex;flex-direction:column;gap:3px}
+.cm-row{display:flex;flex-direction:column;gap:4px;padding:8px;border-radius:6px;border:1px solid transparent;cursor:pointer;text-align:left;background:transparent;width:100%}
+.cm-row:hover{background:#161E28}
+.cm-row.on{border-color:var(--accent);background:#1E1A0E}
+.cm-row .l1{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.cm-row .nm{font-weight:600;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cm-row .l2{display:flex;align-items:center;gap:9px;color:var(--muted);font-size:11px;flex-wrap:wrap}
+.cm-row .cred{color:var(--info);font-size:11px}
+.cm-chip{height:19px;padding:0 7px;border-radius:10px;border:1px solid var(--line2);color:var(--faint);font-size:10px;display:inline-flex;align-items:center}
+.cm-chip.on{border-color:var(--ok);color:var(--ok)}
+.cm-box{border:1px solid var(--line);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:8px;background:var(--bg2)}
+.cm-box.doors{border-color:#4A3418;background:#140F08}
+.cm-cols{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.cm-drefs{display:grid;grid-template-columns:120px 1fr;gap:3px 10px;font-size:11px}
+.cm-drefs .k{color:var(--muted)} .cm-drefs .v{font-family:var(--f-mono);color:var(--text2);word-break:break-all}
+.cm-acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.cm-vote{display:inline-flex;border:1px solid var(--line2);border-radius:6px;overflow:hidden}
+.cm-vote button{border:0;background:var(--bg);height:30px;padding:0 12px;color:var(--text2)}
+.cm-vote button+button{border-left:1px solid var(--line2)}
+.cm-vote button.on{background:#10261E;color:var(--ok)} .cm-vote button.on.dn{background:#2B1010;color:var(--crit)}
+.cm-vote button:disabled{opacity:.4}
+.cm-meta{color:var(--muted);display:flex;gap:14px;flex-wrap:wrap}
+.cm-desc{color:var(--text2);line-height:1.5;font-size:13px;white-space:pre-wrap}
+.msg.ok{background:#10261E;color:var(--ok)} .msg.info{background:#0F1E2E;color:var(--info)} .msg.cm-warn{background:#2B1A0E;color:var(--warn)} .msg.cm-err{background:#2B1010;color:var(--crit)}
+textarea.inp{height:64px;padding:6px;resize:none;width:100%;box-sizing:border-box;font-family:var(--f-body)}
+body.cm .bar > :not(.keep):not(.cm-only),body.cm .status{display:none!important}
+body:not(.cm) .cm-only{display:none!important}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -168,7 +203,12 @@ label.chk{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--tex
     </div>
   </div>
   <div class="bar">
-    <div class="col"><span class="lab" data-i18n="placement.ui.loaded_aircraft"></span><b id="acf-name"></b></div>
+    <div class="seg mode keep" id="mode"><button data-mode="ed" data-i18n="placement.community.mode_editor"></button><button data-mode="cm" data-i18n="placement.community.mode_community"></button></div>
+    <div class="col keep"><span class="lab" data-i18n="placement.ui.loaded_aircraft"></span><b id="acf-name"></b></div>
+    <div class="cm-only" style="flex:1"></div>
+    <span class="hint cm-only" data-i18n="placement.community.bar_hint"></span>
+    <button class="btn small cm-only" id="b-cm-admin" hidden></button>
+    <button class="btn small cm-only" id="b-cm-refresh" data-i18n="placement.community.refresh"></button>
     <div class="col"><span class="lab" data-i18n="placement.ui.editing"></span>
       <div class="flex"><select class="sel" id="prof" style="min-width:200px"></select><span id="dirty"></span></div></div>
     <div style="flex:1"></div>
@@ -176,6 +216,7 @@ label.chk{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--tex
     <button class="btn small" id="b-undo" data-i18n="placement.ui.undo"></button>
     <button class="btn small" id="b-redo" data-i18n="placement.ui.redo"></button>
     <label class="chk" title="" data-i18n-title="placement.ui.show_points_hint"><input type="checkbox" id="show-pts"><span data-i18n="placement.ui.show_points"></span></label>
+    <label class="chk" title="" data-i18n-title="placement.ui.show_vehicles_hint"><input type="checkbox" id="show-veh"><span data-i18n="placement.ui.show_vehicles"></span></label>
     <label class="chk" title="" data-i18n-title="placement.ui.shot_bg_hint"><input type="checkbox" id="shot-bg"><span data-i18n="placement.ui.shot_bg"></span></label>
     <button class="btn small" id="b-shot"></button>
     <div class="flex" style="flex-wrap:nowrap"><select class="sel" id="prev-phase"></select><button class="btn small" id="b-prev-stop" data-i18n="placement.ui.preview_stop"></button></div>
@@ -183,7 +224,7 @@ label.chk{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--tex
     <button class="btn" id="b-new" data-i18n="placement.ui.new_profile"></button>
     <button class="btn primary" id="b-save" data-i18n="placement.ui.save"></button>
   </div>
-  <div class="body">
+  <div class="body" id="ed-body">
     <div class="left">
       <div style="padding:10px 8px 0;display:flex;flex-direction:column;gap:6px">
         <span class="lab" data-i18n="placement.ui.stand_config"></span>
@@ -220,6 +261,54 @@ label.chk{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--tex
       </div>
     </div>
     <div class="insp" id="insp"></div>
+  </div>
+  <div class="body" id="cm-body" hidden>
+    <div class="cm-left">
+      <div class="cm-card" id="cm-id-none">
+        <span class="lab" data-i18n="placement.community.your_name"></span>
+        <span class="hint" data-i18n="placement.community.name_hint"></span>
+        <div class="flex"><input class="inp" style="flex:1;min-width:0" id="cm-name" maxlength="24" data-i18n-ph="placement.community.name_ph"><button class="btn small primary" id="b-cm-create" data-i18n="placement.community.create"></button></div>
+        <button class="btn small" id="b-cm-have" data-i18n="placement.community.have_name"></button>
+        <div class="flex" id="cm-have" hidden><input class="inp mono" style="flex:1;min-width:0" id="cm-code-in" maxlength="24" placeholder="XXXX-XXXX-XXXX-XXXX"><button class="btn small" id="b-cm-recover" data-i18n="placement.community.recover"></button></div>
+      </div>
+      <div class="cm-card" id="cm-id-set" hidden>
+        <div class="flex"><span class="lab" style="flex:1" data-i18n="placement.community.signed_in"></span><button class="btn small" id="b-cm-code"></button></div>
+        <b style="font-size:13px" id="cm-me"></b>
+        <div id="cm-code-box" hidden style="display:flex;flex-direction:column;gap:6px">
+          <div class="flex"><input class="cm-code" id="cm-code" readonly><button class="btn small" id="b-cm-copy" data-i18n="placement.community.copy"></button></div>
+          <span class="hint" data-i18n="placement.community.code_hint"></span>
+        </div>
+        <button class="btn small" id="b-cm-adm" style="align-self:flex-start"></button>
+        <div class="flex" id="cm-adm-row" hidden><input class="inp mono" type="password" style="flex:1;min-width:0" id="cm-adm"><button class="btn small" id="b-cm-adm-save" data-i18n="placement.community.save"></button></div>
+      </div>
+      <div class="flex" style="padding:4px 12px 6px"><span class="lab" style="flex:1" id="cm-count"></span><span class="lab" data-i18n="placement.community.sort"></span>
+        <div class="seg" id="cm-sort" style="grid-template-columns:1fr 1fr"><button data-sort="score" data-i18n="placement.community.sort_score" style="min-height:24px;padding:0 8px"></button><button data-sort="date" data-i18n="placement.community.sort_date" style="min-height:24px;padding:0 8px"></button></div></div>
+      <div class="cm-list" id="cm-list"></div>
+    </div>
+    <div class="cm-center" id="cm-detail"></div>
+    <div class="cm-center" id="cm-admin" hidden>
+      <div id="cm-adm-msg"></div>
+      <div class="flex"><h2 style="margin:0;font-size:16px;flex:1" data-i18n="placement.community.adm_reports"></h2>
+        <button class="btn small" id="b-adm-seen" data-i18n="placement.community.adm_seen"></button></div>
+      <div id="cm-adm-reports" style="display:flex;flex-direction:column;gap:8px"></div>
+      <h2 style="margin:8px 0 0;font-size:16px" data-i18n="placement.community.adm_authors"></h2>
+      <div class="flex"><input class="inp" style="flex:1;min-width:0;max-width:280px" id="cm-adm-q" maxlength="24" data-i18n-ph="placement.community.adm_search_ph"><button class="btn small" id="b-adm-search" data-i18n="placement.community.adm_search"></button></div>
+      <div id="cm-adm-regen"></div>
+      <div id="cm-adm-authors" style="display:flex;flex-direction:column;gap:8px"></div>
+    </div>
+    <div class="cm-right">
+      <h3 style="margin:0;font-size:13px" data-i18n="placement.community.publish"></h3>
+      <span class="hint" data-i18n="placement.community.publish_hint"></span>
+      <select class="sel" id="cm-pub-sel"></select>
+      <div class="msg" id="cm-pub-state"></div>
+      <span class="lab" data-i18n="placement.community.description"></span>
+      <textarea class="inp" id="cm-desc" maxlength="500" data-i18n-ph="placement.community.description_ph"></textarea>
+      <div id="cm-notes-box" hidden style="display:flex;flex-direction:column;gap:6px">
+        <span class="lab" data-i18n="placement.community.notes"></span>
+        <textarea class="inp" id="cm-notes" maxlength="200" data-i18n-ph="placement.community.notes_ph"></textarea>
+      </div>
+      <button class="btn primary" id="b-cm-publish"></button>
+    </div>
   </div>
   <div class="status">
     <span data-i18n="placement.ui.datum"></span>
@@ -492,6 +581,7 @@ label.chk{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--tex
   function applyLang() {
     document.querySelectorAll("[data-i18n]").forEach(function (el) { el.textContent = t(el.getAttribute("data-i18n")); });
     document.querySelectorAll("[data-i18n-title]").forEach(function (el) { el.title = t(el.getAttribute("data-i18n-title")); });
+    document.querySelectorAll("[data-i18n-ph]").forEach(function (el) { el.placeholder = t(el.getAttribute("data-i18n-ph")); });
   }
   function renderBar() {
     var a = S.aircraft, pv = S.preview;
@@ -512,6 +602,7 @@ label.chk{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--tex
     $("b-redo").disabled = !S.can_redo;
     $("b-save").disabled = !profile();
     $("show-pts").checked = S.show_points === true;
+    $("show-veh").checked = S.show_vehicles === true;
     // Aircraft screenshot as plan background (#SL38): option off by default, one capture per aircraft.
     $("shot-bg").checked = !!(ui.shotBg && S.shot);
     $("shot-bg").disabled = !S.shot;
@@ -521,6 +612,8 @@ label.chk{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--tex
     var ph = $("prev-phase");
     ph.innerHTML = '<option value="">' + esc(t("placement.ui.sim_preview")) + "</option>" + S.phases.map(function (p) {
       return '<option value="' + p + '">' + esc(t("placement.phase." + p)) + (pv.phase === p ? (pv.departing ? " — " + t("placement.ui.leaving") : " — " + t("placement.ui.arriving")) : "") + "</option>";
+    }).join("") + ["loading", "unloading"].map(function (q) {  // full sequences (#SL95), played phase after phase
+      return '<option value="seq:' + q + '">' + esc(t(q === "loading" ? "placement.ui.seq_loading" : "placement.ui.seq_unloading") + (pv.sequence === q ? " — " + t("placement.phase." + pv.phase) + " (" + t(pv.departing ? "placement.ui.leaving" : "placement.ui.arriving") + ")" : "")) + "</option>";
     }).join("");
     ph.value = "";
     ph.disabled = !profile() || !pv.on_ground;
@@ -597,7 +690,7 @@ label.chk{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--tex
     function at(fo, ao) { return { x: e.x + f[0] * fo + a[0] * ao, z: e.z + f[1] * fo + a[1] * ao }; }
     if (which === "foot") return [at(-e.L / 2 - 0.3, 0)];
     // Trains: handlers work at the first cart / dolly, behind the tractor (train_geometry in fleet.cpp).
-    var back = v.type === "bagcart" ? 2.88 : v.type === "uld" ? (trainOf(v, e.c) || { first: 3.35 }).first : 0;
+    var back = v.type === "bagcart" ? (trainOf(v, e.c) || { first: 2.88 }).first : v.type === "uld" ? (trainOf(v, e.c) || { first: 3.35 }).first : 0;
     return [at(-back, -(e.W / 2 + 0.6)), at(-back, e.W / 2 + 0.6)];
   }
   // Passenger flows end at the foot of their stairs / ambulift (Etienne, 2026-10-22): f.stairs = vehicle uid,
@@ -633,6 +726,9 @@ label.chk{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--tex
     return s ? stairsFoot(s) : d ? { x: d.x, z: d.z } : null;
   }
   function flowPts(f) { var end = flowEnd(f); return end ? [flowSrc(f)].concat(f.nodes || []).concat([end]) : []; }
+  // Cleaning crew (#SL38): van, optional waypoints (v.crew_path), foot of the stairs at the van's door (or the door), as
+  // the plugin (cabin_path); walked both ways.
+  function cleanPts(v) { var end = flowEnd({ door: v.point }); return end ? [{ x: v.pos.x, z: v.pos.z }].concat(v.crew_path || []).concat([end]) : []; }
   function stairsLabel(v) { return typeName(v.type) + " · " + ((point(v.point) || {}).tag || v.point); }
   function unlinked() {
     var P = people(), linked = {};
@@ -741,6 +837,20 @@ label.chk{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--tex
       if (rg) h += '<span class="hint" data-lift-range>' + esc(t("placement.ui.lift_range", { min: m2(rg[0]), max: m2(rg[1]) })) + "</span>";
       h += "</div>";
     }
+    if (v.type === "cleaning") {  // cleaners' path, like a passenger flow's
+      var cp = cleanPts(v);
+      h += '<div class="sec"><span class="lab">' + esc(t("placement.ui.clean_path")) + '</span><div class="nodes"><div class="node hdr"><span></span><span>' + esc(t("placement.ui.col_xz")) + "</span><span></span></div>";
+      cp.forEach(function (q, k) {
+        var nm = k === 0 ? t("placement.ui.clean_van") : k === cp.length - 1 ? t("placement.ui.flow_end") : "P" + k;
+        if (k === 0 || k === cp.length - 1) h += '<div class="node"><span class="k">' + esc(nm) + '</span><span class="hint">' + f1(q.x) + " / " + f1(q.z) + "</span><span></span></div>";
+        else h += '<div class="node"><span class="k">' + esc(nm) + '</span><span class="flex"><input class="inp" style="width:52px" data-cn="' + (k - 1) + '" data-cnf="x" value="' + f1(q.x) + '"><input class="inp" style="width:52px" data-cn="' + (k - 1) + '" data-cnf="z" value="' + f1(q.z) + '"></span>' +
+          '<span class="flex"><button class="plus" data-act="cnode-del" data-cnode="' + (k - 1) + '" title="' + esc(t("placement.ui.delete_point")) + '">×</button></span></div>';
+        if (k < cp.length - 1) h += '<div class="segrow">↓ <button class="chip" data-act="cnode-ins" data-cseg="' + k + '" title="' + esc(t("placement.ui.insert_point")) + '">' + esc(t("placement.ui.add_waypoint")) + "</button></div>";
+      });
+      h += "</div>";
+      if (!(v.crew_path || []).length) h += '<span class="hint">' + esc(t("placement.ui.flow_no_points")) + "</span>";
+      h += '<span class="hint">' + esc(t("placement.ui.clean_hint")) + "</span></div>";
+    }
     if (v.type === "bagcart" || v.type === "uld") {  // max_carts: 1-6 (kMaxCarts in vehicles.h), 3 by default
       var mc = typeof v.max_carts === "number" ? v.max_carts : 3;
       h += '<div class="sec"><span class="lab">' + esc(t("placement.ui.max_carts")) + '</span><div class="flex"><select class="sel" data-f="carts">' +
@@ -798,8 +908,71 @@ label.chk{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--tex
     if (mode === "dref" && d.set_dref && (p.door_set === 0 || p.door_set === -1))
       h += '<div class="msg warn">' + esc(t(p.door_set === 0 ? "placement.ui.door_set_readonly" : "placement.ui.door_set_missing")) + "</div>";
     if (mode !== "none" && (mode === "dref" ? d.set_dref : d.state_dref)) h += '<span class="hint" data-door-live></span>';
+    if (mode !== "none") h += inspDoorExtra(p);
     if (mode !== "none") h += '<div class="flex"><button class="btn small" data-act="door-open">' + esc(t("placement.ui.door_open_now")) + '</button><button class="btn small" data-act="door-close">' + esc(t("placement.ui.door_close_now")) + "</button></div>";
     return h + '<span class="hint">' + esc(t("placement.ui.door_hint")) + "</span></div>";
+  }
+  // Extra actions of a door that needs several commands / datarefs: saved rows (door.extra) then new empty rows kept
+  // in the page until a field is typed (an empty action is not saved).
+  var doorXNew = {}, doorXMode = {};  // point id -> new rows; "id:index" -> mode chosen before a field is typed
+  function doorXList(p) {
+    var ex = ((p.door || {}).extra || []).slice();
+    for (var i = 0; i < (doorXNew[p.id] || 0); i++) ex.push({});
+    return ex;
+  }
+  function doorXModeOf(p, i, x) {
+    return doorXMode[p.id + ":" + i] || (x.set_dref ? "dref" : x.open_cmd || x.close_cmd ? "pair" : x.toggle_cmd ? "toggle" : "pair");
+  }
+  function inspDoorExtra(p) {
+    var h = '<span class="lab">' + esc(t("placement.ui.door_extra")) + "</span>";
+    doorXList(p).forEach(function (x, i) {
+      var mode = doorXModeOf(p, i, x);
+      function field(key, lab, ph) { return "<span>" + esc(t(lab)) + '</span><input class="inp wide" data-door-x="' + i + ":" + key + '" placeholder="' + esc(ph || "") + '" value="' + esc(x[key] == null ? "" : String(x[key])) + '">'; }
+      h += '<div class="grid2"><span>' + esc(t("placement.ui.door_extra_n", { n: String(i + 1) })) + '</span><span class="flex" style="flex-wrap:nowrap"><select class="sel" style="flex:1;min-width:0" data-door-x="' + i + ':mode">' +
+        ["pair", "toggle", "dref"].map(function (m) { return '<option value="' + m + '"' + (m === mode ? " selected" : "") + ">" + esc({ pair: t("placement.ui.door_mode_pair"), toggle: t("placement.ui.door_mode_toggle"), dref: t("placement.ui.door_mode_dref") }[m]) + "</option>"; }).join("") +
+        '</select><button class="btn small danger" data-act="door-x-del" data-x="' + i + '">' + esc(t("placement.ui.delete")) + "</button></span>";
+      if (mode === "pair") h += field("open_cmd", "placement.ui.door_open_cmd") + field("close_cmd", "placement.ui.door_close_cmd");
+      if (mode === "toggle") h += field("toggle_cmd", "placement.ui.door_toggle_cmd");
+      if (mode === "dref") h += field("set_dref", "placement.ui.door_set_dref") + field("set_index", "placement.ui.door_index", "—") +
+        field("open_value", "placement.ui.door_open_value", "1") + field("close_value", "placement.ui.door_close_value", "0");
+      h += field("after_s", "placement.ui.door_after", "0") + "</div>";
+    });
+    return h + '<div class="flex"><button class="btn small" data-act="door-x-add">' + esc(t("placement.ui.door_extra_add")) + "</button></div>" +
+      '<span class="hint">' + esc(t("placement.ui.door_extra_hint")) + "</span>";
+  }
+  function doorXChange(p, i, key, value) {
+    var d = clone(p.door || {}), ex = (d.extra || []).slice(), saved = ex.length;
+    var x = i < saved ? clone(ex[i]) : {};
+    if (key === "mode") {
+      doorXMode[p.id + ":" + i] = value;
+      if (i >= saved) return renderInsp();
+      ["open_cmd", "close_cmd", "toggle_cmd", "set_dref", "set_index", "open_value", "close_value"].forEach(function (k) {
+        var keep = value === "pair" ? k === "open_cmd" || k === "close_cmd" : value === "toggle" ? k === "toggle_cmd" : /^set_|_value$/.test(k);
+        if (!keep) delete x[k];
+      });
+    } else if (key === "after_s" || key === "set_index" || key === "open_value" || key === "close_value") {
+      var n = parseFloat(String(value).replace(",", "."));
+      if (isNaN(n) || (key !== "open_value" && key !== "close_value" && n < 0)) delete x[key];
+      else x[key] = key === "set_index" ? Math.round(n) : key === "after_s" ? Math.min(30, n) : n;
+    } else {
+      value = String(value).trim();
+      if (value) x[key] = value; else delete x[key];
+    }
+    if (i >= saved) {
+      if (!x.open_cmd && !x.close_cmd && !x.toggle_cmd && !x.set_dref) return renderInsp();  // still empty: not saved
+      doorXNew[p.id] = Math.max(0, (doorXNew[p.id] || 0) - 1);
+      ex.push(x);
+    } else ex[i] = x;
+    d.extra = ex;
+    return action("point_update", { id: p.id, door: d });
+  }
+  function doorXDelete(p, i) {
+    var d = clone(p.door || {}), ex = (d.extra || []).slice();
+    if (i >= ex.length) { doorXNew[p.id] = Math.max(0, (doorXNew[p.id] || 0) - 1); return renderInsp(); }
+    ex.splice(i, 1);
+    Object.keys(doorXMode).forEach(function (k) { if (k.indexOf(p.id + ":") === 0) delete doorXMode[k]; });
+    if (ex.length) d.extra = ex; else delete d.extra;
+    return action("point_update", { id: p.id, door: d });
   }
   function updDoorLive() {
     var el = document.querySelector("[data-door-live]"), p = ui.sel && ui.sel.kind === "pt" ? point(ui.sel.id) : null;
@@ -990,6 +1163,14 @@ label.chk{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--tex
         var en = l === "arrival" ? r.nodes[0] : r.nodes[r.nodes.length - 1];
         if (en) marks += tag(X(en.x) + 12, Y(en.z) + (l === "arrival" ? -9 : 4), l === "arrival" ? "ENTRY" + (act && en.stop ? " \u23F1 " + en.stop + " s" : "") : "EXIT", act ? "#FFD166" : "#2B3644", act ? "#1A1400" : "#C3CDD8");
       });
+      if (selV.type === "cleaning") {  // cleaners' path and its waypoints
+        var cq = cleanPts(selV);
+        if (cq.length) h += '<path d="' + pathD(cq) + '" fill="none" stroke="#C39BFF" stroke-width="1.8" stroke-dasharray="3 3"/>';
+        (selV.crew_path || []).forEach(function (n, j) {
+          h += '<circle class="hdl" data-hdl="cnode" data-node="' + j + '" cx="' + X(n.x) + '" cy="' + Y(n.z) + '" r="4" fill="#0E1217" stroke="#C39BFF" stroke-width="1.6"/>' +
+            grab('data-hdl="cnode" data-node="' + j + '"', X(n.x), Y(n.z));
+        });
+      }
       if (e.slowR > 0) {
         h += '<circle cx="' + X(e.x) + '" cy="' + Y(e.z) + '" r="' + e.slowR * ui.scale + '" fill="rgba(255,209,102,0.05)" stroke="rgba(255,209,102,0.45)" stroke-width="1.5" stroke-dasharray="4 3"/>';
         marks += tag(X(e.x) - 14, Y(e.z) - e.slowR * ui.scale - 14, "SLOW", "rgba(10,14,18,0.85)", "#FFD166");
@@ -1098,6 +1279,8 @@ label.chk{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--tex
     if (pan) {
       ui.drag = { kind: "pan", m0: { x: ev.clientX, y: ev.clientY }, cx: ui.cx, cz: ui.cz };
       svg.classList.add("panning");
+    } else if (hdl === "cnode") {
+      ui.drag = { kind: "cnode", node: +tgt.getAttribute("data-node"), veh: clone(vehicle(ui.sel.id)), m0: m };
     } else if (hdl === "rot" || hdl === "node" || hdl === "hdg") {
       var leg = tgt.getAttribute("data-leg");
       if (leg && leg !== ui.leg) { ui.leg = leg; renderInsp(); }  // point de l'autre trajet : il devient le trajet edite
@@ -1129,6 +1312,7 @@ label.chk{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--tex
     if (d.kind === "veh") { d.veh.pos.x = snap(d.x0 + m.x - d.m0.x, 0.5); d.veh.pos.z = snap(d.z0 + m.z - d.m0.z, 0.5); }
     else if (d.kind === "rot") { var hh = Math.atan2(m.x - d.veh.pos.x, -(m.z - d.veh.pos.z)) * 180 / Math.PI; d.veh.pos.h = (snap(hh, 5) + 360) % 360; }
     else if (d.kind === "node") { var n = routeOf(d.veh, ui.leg).nodes[d.node]; n.x = snap(m.x, 0.5); n.z = snap(m.z, 0.5); }
+    else if (d.kind === "cnode") d.veh.crew_path[d.node] = { x: snap(m.x, 0.5), z: snap(m.z, 0.5) };
     else if (d.kind === "hdg") { var n2 = routeOf(d.veh, ui.leg).nodes[d.node]; n2.hdg = (snap(Math.atan2(m.x - n2.x, -(m.z - n2.z)) * 180 / Math.PI, 5) + 360) % 360; }
     else if (d.kind === "pt") { d.x = snap(d.x0 + m.x - d.m0.x, 0.1); d.z = snap(d.z0 + m.z - d.m0.z, 0.1); var p = point(d.id); p.x = d.x; p.z = d.z; var tw = point(p.mirror_of || p.mirrored_by); if (tw) { tw.x = -d.x; tw.z = d.z; } }
     else if (d.kind === "staff") { var st = d.ppl.staff.filter(function (s) { return s.id === d.id; })[0]; st.x = snap(m.x, 0.5); st.z = snap(m.z, 0.5); setPeopleLocal(d.ppl); }
@@ -1142,7 +1326,10 @@ label.chk{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--tex
     ui.drag = null;
     svg.classList.remove("panning");
     if (!d || !d.moved) { renderMap(); return; }
-    if (d.kind === "veh" || d.kind === "rot" || d.kind === "node" || d.kind === "hdg") {
+    if (d.kind === "cnode") {
+      setVehicleLocal(d.veh);
+      action("vehicle_update", { uid: d.veh.uid, crew_path: d.veh.crew_path });
+    } else if (d.kind === "veh" || d.kind === "rot" || d.kind === "node" || d.kind === "hdg") {
       var arg = { uid: d.veh.uid, pos: d.veh.pos };
       arg[ui.leg] = d.veh[ui.leg];
       setVehicleLocal(d.veh);
@@ -1215,7 +1402,15 @@ label.chk{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--tex
       case "pt-mirror": action("point_mirror", { id: ui.sel.id }); break;
       case "pt-delete": action("point_delete", { id: ui.sel.id }); ui.sel = null; break;
       case "door-open": case "door-close": action("door_test", { id: ui.sel.id, open: act === "door-open" }); break;
+      case "door-x-add": doorXNew[ui.sel.id] = (doorXNew[ui.sel.id] || 0) + 1; renderInsp(); break;
+      case "door-x-del": doorXDelete(point(ui.sel.id), +b.dataset.x); break;
       case "add-flow": addFlow(); break;
+      case "cnode-del": case "cnode-ins":
+        var cpath = clone(v.crew_path || []);
+        if (act === "cnode-del") cpath.splice(+b.dataset.cnode, 1);
+        else { var cq3 = cleanPts(v), ck = +b.dataset.cseg; cpath.splice(ck, 0, { x: Math.round(cq3[ck].x + cq3[ck + 1].x) / 2, z: Math.round(cq3[ck].z + cq3[ck + 1].z) / 2 }); }
+        action("vehicle_update", { uid: v.uid, crew_path: cpath });
+        break;
       case "fnode-del": case "fnode-ins":
         var P3 = clone(people()), f3 = P3.flows.filter(function (x) { return x.id === ui.sel.id; })[0];
         f3.nodes = f3.nodes || [];
@@ -1250,14 +1445,22 @@ label.chk{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--tex
   document.addEventListener("change", function (ev) {
     var el = ev.target;
     if (el.id === "show-pts") { action("show_points", { on: el.checked }); return; }
+    if (el.id === "show-veh") { action("show_vehicles", { on: el.checked }); return; }
     if (el.id === "shot-bg") { ui.shotBg = el.checked; keep(); renderMap(); return; }
     if (el.id === "prof") { if (el.value) action("open_profile", { file: el.value }); return; }
     if (el.id === "reuse") { if (el.value) action("reuse_config", { from: el.value }); el.value = ""; return; }
-    if (el.id === "prev-phase") { if (el.value) action("preview_phase", { phase: el.value }); return; }
+    if (el.id === "prev-phase") { if (el.value.indexOf("seq:") === 0) action("preview_sequence", { name: el.value.slice(4) }); else if (el.value) action("preview_phase", { phase: el.value }); return; }
     var v = ui.sel && ui.sel.kind === "veh" ? vehicle(ui.sel.id) : null;
     var f = el.getAttribute("data-f"), nf = el.getAttribute("data-nf"), pf = el.getAttribute("data-pf");
     var ff = el.getAttribute("data-ff"), sf = el.getAttribute("data-sf"), fn = el.getAttribute("data-fn");
     var num = parseFloat(String(el.value).replace(",", "."));
+    var cn = el.getAttribute("data-cn");
+    if (v && cn !== null) {
+      if (isNaN(num)) return renderInsp();
+      var cpth = clone(v.crew_path || []);
+      cpth[+cn][el.getAttribute("data-cnf")] = num;
+      return action("vehicle_update", { uid: v.uid, crew_path: cpth });
+    }
     if (v && f) {
       if (f === "point") return action("vehicle_update", { uid: v.uid, point: el.value });
       if (isNaN(num)) return renderInsp();
@@ -1278,6 +1481,8 @@ label.chk{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--tex
       if (!isNaN(num)) n[nf] = num;
       return updRoute(v, r);
     }
+    var dx = el.getAttribute("data-door-x");
+    if (dx && ui.sel && ui.sel.kind === "pt" && point(ui.sel.id)) return doorXChange(point(ui.sel.id), +dx.split(":")[0], dx.split(":")[1], el.value);
     var df = el.getAttribute("data-door");
     if (df && ui.sel && ui.sel.kind === "pt" && point(ui.sel.id)) return doorChange(point(ui.sel.id), df, el.value);
     if (pf && ui.sel && ui.sel.kind === "pt") {
@@ -1394,9 +1599,9 @@ label.chk{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--tex
     // otherwise (water and lavatory: service points or doors, the .acf has no panel for them). Point proposed for
     // the type (the fuel truck went to L1 by default, seen in sim on 2026-10-22).
     ui.onType = function (ty) {
-      var want = ty === "fuel" || ty === "fuel_small" ? "FUEL" : ty === "gpu" ? "NLG" : null;
+      var want = ty === "fuel" ? "FUEL" : ty === "gpu" ? "NLG" : null;
       var kinds = ["belt", "belt_manual", "loader", "bagcart", "uld"].indexOf(ty) >= 0 ? ["cargo"] : want ? ["svc"] : ty === "water" || ty === "lav" ? ["svc", "door"] : ["door"];
-      var fuel = ty === "fuel" || ty === "fuel_small";
+      var fuel = ty === "fuel";
       // fuel: FUEL / FUEL2 ; GPU: the other aircraft service points (GPU, NLG) ; water, lavatory: service points
       // added to the profile (their panels).
       // Automatic points = the filter above, user-created points apart; "User points" = every profile point, any kind / tag.
@@ -1423,6 +1628,7 @@ label.chk{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--tex
   }
   function dialogOk() {
     var k = ui.dialog;
+    if (cmDialogOk(k)) { closeDialog(); return; }
     if (k === "new" && $("d-from").checked && $("d-src")) action("copy_from", { file: $("d-src").value, name: $("d-name").value.trim() || "Profile", realign: $("d-realign").checked, copy_routes: $("d-routes").checked });
     else if (k === "rename") { if ($("d-name").value.trim()) action("rename", { name: $("d-name").value.trim() }); }
     else if (k === "new") action("new_profile", { name: $("d-name").value.trim() || "Profile" });
@@ -1505,17 +1711,261 @@ label.chk{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--tex
     return true;
   }
   document.addEventListener("keydown", function (e) {
-    if (typingField(e.target)) { if (e.key === "Enter") e.target.blur(); return; }
+    if (typingField(e.target)) { if (e.key === "Enter" && e.target.tagName !== "TEXTAREA") e.target.blur(); return; }
+    if (ui.mode === "cm") return;
     if (nudgeKey(e)) { e.preventDefault(); return; }
     if (e.key === "Escape" && ui.sel) { ui.sel = null; renderList(); renderInsp(); renderMap(); win("release"); return; }
     if (e.ctrlKey && e.key === "z") action("undo");
     if (e.ctrlKey && (e.key === "y" || (e.shiftKey && e.key === "Z"))) action("redo");
   });
 
+  // ---- Community view (#SL80) -----------------------------------------------------------
+  // Shared profiles of the loaded aircraft: list, download, vote, report, publish. Identity (name, recovery
+  // code, admin token) in the view itself; the inputs are never re-rendered (no fight with the user's typing).
+  ui.mode = "ed"; ui.cmSort = ui.cmSort || "score"; ui.cmSel = null; ui.cmReq = ""; ui.cmCode = false; ui.cmAdm = false;
+  function C() { return (S && S.community) || { list: { profiles: [] }, local: [] }; }
+  function cmCall(op, arg) { action("community_" + op, arg); }
+  function cmKey() { return S && S.aircraft.ok ? S.aircraft.acf_file + "|" + S.aircraft.icao : ""; }
+  function cmEnsureList() {  // asked once per aircraft when the view opens
+    var k = cmKey(), l = C().list;
+    if (ui.mode !== "cm" || !k || ui.cmReq === k) return;
+    ui.cmReq = k;
+    if (!(l.loaded && l.acf + "|" + l.icao === k)) cmCall("list");
+  }
+  function cmItems() {
+    var a = (C().list.profiles || []).slice();
+    if (C().list.acf + "|" + C().list.icao !== cmKey()) return [];
+    a.sort(ui.cmSort === "date" ? function (x, y) { return x.updated < y.updated ? 1 : x.updated > y.updated ? -1 : 0; }
+      : function (x, y) { return (y.up - y.down) - (x.up - x.down) || (x.updated < y.updated ? 1 : x.updated > y.updated ? -1 : 0); });
+    return a;
+  }
+  function cmItem(id) { return (C().list.profiles || []).filter(function (p) { return p.id === id; })[0]; }
+  function cmDate(iso) { return iso ? String(iso).slice(0, 10) : ""; }
+  function cmDoorsAny(d) { return d && (d.commands.length || d.writes.length || d.reads.length); }
+  function cmMsg() {
+    var m = S.message && S.message.key && S.message.key.indexOf("placement.community.") === 0 ? S.message : C().message;
+    if (!m || !m.key) return "";
+    var txt = Object.prototype.hasOwnProperty.call(L, m.key) ? t(m.key, m.vars) : t("placement.community.err.unknown", { code: m.key.split(".").pop() });
+    var cls = m.level === "ok" ? "ok" : m.level === "error" ? "cm-err" : "cm-warn";
+    return '<div class="msg ' + cls + '">' + esc(txt) + "</div>";
+  }
+  function cmChips(it) {
+    return ["remote", "gate", "jetway"].map(function (c) {
+      var x = (it.contents || {})[c] || {}, n = Object.keys(x.vehicles || {}).reduce(function (a, k) { return a + x.vehicles[k]; }, 0);
+      return '<span class="cm-chip' + (n ? " on" : "") + '">' + esc(t("placement.config." + c)) + (n ? " · " + n : "") + "</span>";
+    }).join("");
+  }
+  function cmBadges(it) {
+    var b = [];
+    if (it.mine) b.push('<span class="badge">' + esc(t("placement.community.badge_mine")) + "</span>");
+    if (it.local) b.push('<span class="badge" title="' + esc(it.local.version < it.version && it.notes ? it.notes : "") + '">' + esc(it.local.version < it.version ? t("placement.community.badge_update", { version: it.version }) : t("placement.community.badge_local")) + "</span>");
+    if (cmDoorsAny(it.doors)) b.push('<span class="badge mod">' + esc(t("placement.community.badge_doors")) + "</span>");
+    return b.join("");
+  }
+  function cmCredit(it) {
+    if (!it.based_on) return "";
+    var s = t("placement.community.based_on", { name: it.based_on.name, author: it.based_on.author });
+    if (it.root && (it.root.author !== it.based_on.author || it.root.name !== it.based_on.name)) s += " · " + t("placement.community.original", { name: it.root.name, author: it.root.author });
+    return s;
+  }
+  function renderCmList() {
+    var items = cmItems(), c = C();
+    $("cm-count").textContent = c.busy && !items.length ? t("placement.community.loading") : t(items.length === 1 ? "placement.community.count_one" : "placement.community.count", { n: items.length });
+    document.querySelectorAll("#cm-sort button").forEach(function (b) { b.className = b.dataset.sort === ui.cmSort ? "on" : ""; });
+    if (ui.cmSel && !cmItem(ui.cmSel)) ui.cmSel = null;
+    if (!ui.cmSel && items.length) ui.cmSel = items[0].id;
+    $("cm-list").innerHTML = items.length ? items.map(function (it) {
+      var cr = cmCredit(it);
+      return '<button class="cm-row' + (it.id === ui.cmSel ? " on" : "") + '" data-cm-sel="' + it.id + '">' +
+        '<div class="l1"><span class="nm">' + esc(it.name) + "</span>" + cmBadges(it) + "</div>" +
+        (cr ? '<div class="cred">↳ ' + esc(cr) + "</div>" : "") +
+        '<div class="l2"><span>' + esc(it.author) + "</span><span>" + esc(cmDate(it.updated)) + "</span><span>👍 " + it.up + "</span><span>👎 " + it.down + "</span><span>⬇ " + it.downloads + "</span></div>" +
+        '<div class="l1">' + cmChips(it) + "</div></button>";
+    }).join("") : '<span class="hint" style="padding:8px">' + esc(t(c.list.loaded ? "placement.community.empty" : "placement.community.not_loaded")) + "</span>";
+  }
+  function renderCmDetail() {
+    var it = ui.cmSel ? cmItem(ui.cmSel) : null, c = C(), h = cmMsg();
+    if (!it) { $("cm-detail").innerHTML = h + '<span class="hint">' + esc(t("placement.community.pick")) + "</span>"; return; }
+    var cr = cmCredit(it);
+    h += '<h2 style="margin:0;font-size:18px">' + esc(it.name) + "</h2>" +
+      '<div class="cm-meta"><span>' + esc(t("placement.community.by", { author: it.author })) + "</span><span>" + esc(t("placement.community.version", { version: it.version })) + "</span><span>" + esc(cmDate(it.updated)) + "</span><span>⬇ " + it.downloads + "</span></div>" +
+      (cr ? '<div class="msg info">' + esc(cr) + "</div>" : "") +
+      (it.description ? '<div class="cm-desc">' + esc(it.description) + "</div>" : "") +
+      (it.notes && it.version > 1 ? '<div class="msg info">' + esc(t("placement.community.notes_of", { version: it.version, notes: it.notes })) + "</div>" : "");
+    h += '<div class="cm-box"><span class="lab">' + esc(t("placement.community.contents")) + '</span><div class="cm-cols">' + ["remote", "gate", "jetway"].map(function (k) {
+      var x = (it.contents || {})[k] || {}, v = x.vehicles || {}, keys = Object.keys(v).sort();
+      return "<div><b>" + esc(t("placement.config." + k)) + "</b>" + (keys.length || x.flows || x.staff ? keys.map(function (ty) { return "<div>" + v[ty] + " × " + esc(typeName(ty)) + "</div>"; }).join("") +
+        (x.flows ? "<div>" + esc(t(x.flows === 1 ? "placement.community.flows_one" : "placement.community.flows", { n: x.flows })) + "</div>" : "") + (x.staff ? "<div>" + esc(t(x.staff === 1 ? "placement.community.staff_one" : "placement.community.staff", { n: x.staff })) + "</div>" : "")
+        : '<div class="hint">' + esc(t("placement.community.config_empty")) + "</div>") + "</div>";
+    }).join("") + "</div></div>";
+    var d = it.doors || { commands: [], writes: [], reads: [] };
+    if (cmDoorsAny(d)) {
+      var rows = [["placement.community.doors_commands", d.commands], ["placement.community.doors_writes", d.writes], ["placement.community.doors_reads", d.reads]].filter(function (r) { return r[1].length; });
+      h += '<div class="cm-box' + (d.commands.length || d.writes.length ? " doors" : "") + '"><span class="lab">' + esc(t("placement.community.doors")) + '</span><span class="hint">' + esc(t("placement.community.doors_hint")) + '</span><div class="cm-drefs">' +
+        rows.map(function (r) { return '<span class="k">' + esc(t(r[0])) + '</span><span class="v">' + r[1].map(esc).join("<br>") + "</span>"; }).join("") + "</div></div>";
+    }
+    var loc = it.local, dl;
+    if (!loc) dl = '<button class="btn primary" data-cm="download"' + (c.busy ? " disabled" : "") + ">" + esc(t("placement.community.download")) + "</button>";
+    else if (loc.version < it.version) dl = '<button class="btn primary" data-cm="update"' + (c.busy ? " disabled" : "") + ">" + esc(t("placement.community.update", { version: it.version })) + "</button>";
+    else dl = '<span class="badge">' + esc(t("placement.community.downloaded")) + "</span>";
+    if (loc) dl += '<button class="btn" data-cm="open">' + esc(t("placement.community.open")) + "</button>";
+    var canVote = !!c.name && !it.mine && !!loc, vt = it.vote || "none";
+    h += '<div class="cm-acts">' + dl + '<div class="cm-vote" title="' + esc(canVote ? "" : t(it.mine ? "placement.community.vote_own" : !c.name ? "placement.community.vote_name" : "placement.community.vote_download")) + '">' +
+      '<button data-cm="up" class="' + (vt === "up" ? "on" : "") + '"' + (canVote ? "" : " disabled") + ">👍 " + it.up + "</button>" +
+      '<button data-cm="down" class="' + (vt === "down" ? "on dn" : "") + '"' + (canVote ? "" : " disabled") + ">👎 " + it.down + "</button></div>" +
+      '<div style="flex:1"></div>' +
+      (it.mine || c.admin ? '<button class="btn small" data-cm="delete">' + esc(t("placement.community.delete")) + "</button>" : "") +
+      (!it.mine && c.name ? '<button class="btn small" data-cm="report">' + esc(t("placement.community.report")) + "</button>" : "") + "</div>";
+    $("cm-detail").innerHTML = h;
+  }
+  function renderCmIdentity() {
+    var c = C();
+    $("cm-id-none").hidden = !!c.name;
+    $("cm-id-set").hidden = !c.name;
+    $("cm-me").textContent = c.name || "";
+    if (document.activeElement !== $("cm-code")) $("cm-code").value = c.code || "";
+    $("b-cm-code").textContent = t(ui.cmCode ? "placement.community.hide_code" : "placement.community.show_code");
+    $("cm-code-box").hidden = !ui.cmCode;
+    $("b-cm-adm").textContent = t(c.admin ? "placement.community.admin_on" : "placement.community.admin");
+    $("cm-adm-row").hidden = !ui.cmAdm;
+    ["b-cm-create", "b-cm-recover"].forEach(function (id) { $(id).disabled = !!c.busy; });
+  }
+  function renderCmPublish() {
+    var c = C(), sel = $("cm-pub-sel"), cur = sel.value || S.file || "";
+    var files = (S.profiles || []).filter(function (p) { return !/^aircraft\//.test(p.file); });
+    sel.innerHTML = files.length ? files.map(function (p) { return '<option value="' + esc(p.file) + '">' + esc(p.name || p.file) + "</option>"; }).join("")
+      : '<option value="">' + esc(t("placement.ui.no_profile_short")) + "</option>";
+    if (files.some(function (p) { return p.file === cur; })) sel.value = cur;
+    var f = sel.value, loc = (c.local || []).filter(function (l) { return l.file === f; })[0];
+    var mine = loc && c.name && loc.author.toLowerCase() === c.name.toLowerCase(), st, cls = "info", btn;
+    if (!c.name) { st = t("placement.community.pub_no_name"); cls = "cm-warn"; btn = t("placement.community.publish_btn"); }
+    else if (mine) { st = t("placement.community.pub_mine", { version: loc.version }); btn = t("placement.community.publish_version", { version: loc.version + 1 }); }
+    else if (loc) { st = t("placement.community.pub_variant", { name: loc.name, author: loc.author }); btn = t("placement.community.publish_variant"); }
+    else { st = t("placement.community.pub_new"); btn = t("placement.community.publish_btn"); }
+    if (f && f === S.file && S.dirty) { st = t("placement.community.err.unsaved"); cls = "cm-warn"; }
+    $("cm-pub-state").className = "msg " + cls;
+    $("cm-pub-state").textContent = st;
+    $("cm-pub-state").hidden = !f;
+    $("cm-notes-box").hidden = !(c.name && mine);  // a note only for a new version of one's own profile
+    $("b-cm-publish").textContent = btn;
+    $("b-cm-publish").disabled = !c.name || !f || !!c.busy || (f === S.file && S.dirty);
+  }
+  // Admin section (lot 5): only with the admin token. Reports, then authors found by name.
+  function admBtns(p) {
+    return (p.hidden ? '<button class="btn small" data-adm="show" data-id="' + p.id + '">' + esc(t("placement.community.adm_show")) + "</button>"
+      : '<button class="btn small" data-adm="hide" data-id="' + p.id + '">' + esc(t("placement.community.adm_hide")) + "</button>") +
+      '<button class="btn small" data-adm="reassign" data-id="' + p.id + '">' + esc(t("placement.community.adm_reassign")) + "</button>" +
+      '<button class="btn small" data-adm="delete" data-id="' + p.id + '" data-name="' + esc(p.name) + '">' + esc(t("placement.community.delete")) + "</button>";
+  }
+  function admHead(p, author) {
+    return '<div class="flex"><b style="flex:1;min-width:0">' + esc(p.name) + ' <span class="hint">' + esc((author ? author + " · " : "") + p.icao + " · " + p.acf + (p.version ? " · v" + p.version : "")) + "</span></b>" +
+      (p.hidden ? '<span class="badge mod">' + esc(t("placement.community.adm_hidden")) + "</span>" : "") + admBtns(p) + "</div>";
+  }
+  function renderCmAdmin() {
+    var a = C().adm || {}, rp = a.reports, au = a.authors;
+    $("cm-adm-msg").innerHTML = cmMsg();
+    $("cm-adm-reports").innerHTML = !rp ? '<span class="hint">' + esc(t("placement.community.loading")) + "</span>"
+      : !rp.profiles.length ? '<span class="hint">' + esc(t("placement.community.adm_no_reports")) + "</span>"
+      : rp.profiles.map(function (p) {
+        return '<div class="cm-box">' + admHead(p, p.author) + p.reports.map(function (r) {
+          return '<div class="cm-meta">' + (r.new ? '<span class="badge">' + esc(t("placement.community.adm_new")) + "</span>" : "") + "<span>" + esc(r.reporter) + "</span><span>" + esc(cmDate(r.created)) + '</span><span class="cm-desc">' + esc(r.reason) + "</span></div>";
+        }).join("") + "</div>";
+      }).join("");
+    $("b-adm-seen").disabled = !rp || !rp.new;
+    var rg = a.regen;
+    $("cm-adm-regen").innerHTML = rg ? '<div class="cm-box doors"><span>' + esc(t("placement.community.adm_regen_done", { name: rg.name })) + '</span><div class="flex"><input class="cm-code" readonly value="' + esc(rg.code) + '" style="max-width:260px"><button class="btn small" data-adm="regen_seen">' + esc(t("placement.community.adm_regen_seen")) + "</button></div></div>" : "";
+    $("cm-adm-authors").innerHTML = !au ? "" : !au.length ? '<span class="hint">' + esc(t("placement.community.adm_no_author")) + "</span>"
+      : au.map(function (x) {
+        return '<div class="cm-box"><div class="flex"><b style="flex:1">' + esc(x.name) + ' <span class="hint">' + esc(cmDate(x.created)) + "</span></b>" +
+          (x.blocked ? '<span class="badge mod">' + esc(t("placement.community.adm_blocked")) + "</span>" : "") +
+          '<button class="btn small" data-adm="' + (x.blocked ? "unblock" : "block") + '" data-name="' + esc(x.name) + '">' + esc(t(x.blocked ? "placement.community.adm_unblock" : "placement.community.adm_block")) + "</button>" +
+          '<button class="btn small" data-adm="regen" data-name="' + esc(x.name) + '">' + esc(t("placement.community.adm_regen")) + "</button></div>" +
+          (x.profiles.length ? x.profiles.map(function (p) { return admHead(p, ""); }).join("") : '<span class="hint">' + esc(t("placement.community.adm_no_profile")) + "</span>") + "</div>";
+      }).join("");
+  }
+  function renderCm() {
+    document.body.classList.toggle("cm", ui.mode === "cm");
+    $("ed-body").hidden = ui.mode === "cm";
+    $("cm-body").hidden = ui.mode !== "cm";
+    document.querySelectorAll("#mode button").forEach(function (b) { b.className = b.dataset.mode === ui.mode ? "on" : ""; });
+    if (ui.mode !== "cm" || !S) return;
+    $("b-cm-refresh").disabled = !!C().busy || !S.aircraft.ok;
+    var adm = C().adm;
+    if (!adm) ui.cmAdmView = false;
+    $("b-cm-admin").hidden = !adm;
+    $("b-cm-admin").className = "btn small cm-only" + (ui.cmAdmView ? " on" : "");
+    $("b-cm-admin").textContent = t("placement.community.adm_view", { n: adm && adm.reports ? adm.reports.new : 0 });
+    $("cm-detail").hidden = !!ui.cmAdmView;
+    $("cm-admin").hidden = !ui.cmAdmView;
+    cmEnsureList();
+    renderCmIdentity(); renderCmList(); renderCmPublish();
+    if (ui.cmAdmView) renderCmAdmin(); else renderCmDetail();
+  }
+  function cmConfirm(kind, title, text, extra) {
+    openDialog(kind, "<h2>" + esc(title) + "</h2>" + (text ? '<span class="hint">' + esc(text) + "</span>" : "") + (extra || ""));
+  }
+  $("mode").addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    e.stopPropagation(); ui.mode = b.dataset.mode; ui.sel = null; renderAll();
+  });
+  $("b-cm-refresh").addEventListener("click", function () { cmCall("list"); if (ui.cmAdmView) cmCall("admin_reports"); });
+  $("b-cm-admin").addEventListener("click", function () { ui.cmAdmView = !ui.cmAdmView; if (ui.cmAdmView) cmCall("admin_reports"); renderCm(); });
+  $("cm-body").addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    e.stopPropagation();
+    var it = ui.cmSel ? cmItem(ui.cmSel) : null, op = b.dataset.cm;
+    if (b.dataset.cmSel) { ui.cmSel = +b.dataset.cmSel; ui.cmAdmView = false; renderCm(); return; }
+    var adm = b.dataset.adm;
+    if (adm) {
+      ui.cmAdmId = +b.dataset.id || 0; ui.cmAdmName = b.dataset.name || "";
+      if (adm === "hide" || adm === "show") cmCall("admin_profile", { id: ui.cmAdmId, action: adm });
+      else if (adm === "block" || adm === "unblock") cmCall("admin_author", { name: ui.cmAdmName, action: adm });
+      else if (adm === "regen_seen") cmCall("admin_regen_seen");
+      else if (adm === "delete") cmConfirm("cm-adm-delete", t("placement.community.delete"), t("placement.community.adm_delete_warn", { name: ui.cmAdmName }));
+      else if (adm === "regen") cmConfirm("cm-adm-regen", t("placement.community.adm_regen"), t("placement.community.adm_regen_warn", { name: ui.cmAdmName }));
+      else if (adm === "reassign") cmConfirm("cm-adm-reassign", t("placement.community.adm_reassign"), t("placement.community.adm_reassign_hint"), '<input class="inp" id="d-author" maxlength="24">');
+      return;
+    }
+    if (b.dataset.sort) { ui.cmSort = b.dataset.sort; renderCm(); return; }
+    switch (b.id) {
+      case "b-cm-create": if ($("cm-name").value.trim()) cmCall("name", { name: $("cm-name").value.trim() }); return;
+      case "b-cm-have": $("cm-have").hidden = !$("cm-have").hidden; return;
+      case "b-cm-recover": if ($("cm-code-in").value.trim()) cmCall("recover", { code: $("cm-code-in").value.trim() }); return;
+      case "b-cm-code": ui.cmCode = !ui.cmCode; renderCm(); return;
+      case "b-cm-copy": $("cm-code").select(); try { document.execCommand("copy"); } catch (x) { /* selected for Ctrl+C */ } return;
+      case "b-cm-adm": ui.cmAdm = !ui.cmAdm; renderCm(); return;
+      case "b-cm-adm-save": cmCall("admin", { token: $("cm-adm").value.trim() }); $("cm-adm").value = ""; ui.cmAdm = false; renderCm(); return;
+      case "b-adm-seen": cmCall("admin_seen"); return;
+      case "b-adm-search": cmCall("admin_authors", { q: $("cm-adm-q").value.trim() }); return;
+      case "b-cm-publish": cmCall("publish", { file: $("cm-pub-sel").value, description: $("cm-desc").value.trim(), notes: $("cm-notes-box").hidden ? "" : $("cm-notes").value.trim() }); $("cm-notes").value = ""; return;
+    }
+    if (!it || !op) return;
+    if (op === "download") cmCall("download", { id: it.id });
+    else if (op === "update") cmConfirm("cm-update", t("placement.community.update", { version: it.version }), t("placement.community.update_warn", { file: it.local.file }));
+    else if (op === "open") { action("open_profile", { file: it.local.file }); ui.mode = "ed"; renderAll(); }
+    else if (op === "up" || op === "down") cmCall("vote", { id: it.id, vote: it.vote === op ? "none" : op });
+    else if (op === "delete") cmConfirm("cm-delete", t("placement.community.delete"), t("placement.community.delete_warn", { name: it.name }));
+    else if (op === "report") cmConfirm("cm-report", t("placement.community.report"), t("placement.community.report_hint"), '<textarea class="inp" id="d-reason" maxlength="300"></textarea>');
+  });
+  $("cm-pub-sel").addEventListener("change", renderCmPublish);
+  function cmDialogOk(k) {  // true when the dialog was a community one
+    var it = ui.cmSel ? cmItem(ui.cmSel) : null;
+    if (k === "cm-update" && it) cmCall("download", { id: it.id });
+    else if (k === "cm-delete" && it) cmCall("delete", { id: it.id });
+    else if (k === "cm-adm-delete") cmCall("admin_delete", { id: ui.cmAdmId });
+    else if (k === "cm-adm-regen") cmCall("admin_author", { name: ui.cmAdmName, action: "regen" });
+    else if (k === "cm-adm-reassign") { var to = $("d-author").value.trim(); if (to) cmCall("admin_profile", { id: ui.cmAdmId, action: "reassign", author: to }); }
+    else if (k === "cm-report" && it) { var r = $("d-reason").value.trim(); if (!r) return true; cmCall("report", { id: it.id, reason: r }); }
+    else return k && k.indexOf("cm-") === 0;
+    return true;
+  }
+
   // ---- Entry points --------------------------------------------------------------------
   function renderAll() {
     if (!S) return;
-    renderBar(); renderConfigs(); renderList(); renderInsp(); renderStatus(); renderMap();
+    renderBar(); renderCm();
+    if (ui.mode === "cm") return;
+    renderConfigs(); renderList(); renderInsp(); renderStatus(); renderMap();
     $("b-paths").className = "btn small" + (ui.paths ? " on" : "");
     $("b-snap").className = "btn small" + (ui.snap ? " on" : "");
   }
@@ -1532,6 +1982,7 @@ label.chk{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--tex
     }
     if (ui.sel && ui.sel.kind === "veh" && !vehicle(ui.sel.id)) ui.sel = null;
     if (firstAircraft) recenter();
+    if (ui.mode === "cm") { renderAll(); return; }  // its inputs are static: no fight with the user's typing
     if (document.activeElement && typingField(document.activeElement)) { renderBar(); renderConfigs(); renderList(); renderStatus(); renderMap(); return; }  // don't fight the user's typing
     renderAll();
   };
