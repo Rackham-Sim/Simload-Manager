@@ -1569,15 +1569,16 @@ select{font:inherit;font-size:12.5px;padding:5px;border-radius:6px;border:1px so
 
   // Custom preset (#SL100, lot 8): setting "custom_<name>" (whole number 1-8), reference value in
   // SLM_State.preset_values.<preset>.<name>. F (6.3.0): fuel hose flow, shown in the unit of the user.
-  var TIMINGS = ["x", "n", "f"];
+  var TIMINGS = ["x", "n", "f", "briefing_min", "briefing_max"];  // briefing: seconds, own range (6.3)
   var timingsBuilt = false;
   function buildTimings() {
     if (timingsBuilt) return;
     timingsBuilt = true;
     $("tim-rows").innerHTML = TIMINGS.map(function (r) {
+      var br = r.indexOf("briefing") === 0;
       return "<tr><td><span data-i18n=\"set.tim." + r + "\">" + esc(t("set.tim." + r)) + "</span>" +
              (r === "f" ? "<div class=\"d mono\" id=\"tim-flow\"></div>" : "") + "</td>" +
-             "<td><input type=\"number\" min=\"1\" max=\"8\" step=\"1\" data-set=\"custom_" + r + "\" data-dec=\"0\"></td>" +
+             "<td><input type=\"number\" min=\"" + (br ? 60 : 1) + "\" max=\"" + (br ? 1800 : 8) + "\" step=\"" + (br ? 5 : 1) + "\" data-set=\"custom_" + r + "\" data-dec=\"0\"></td>" +
              "<td data-ref=\"realistic\"></td><td data-ref=\"fast\"></td><td data-ref=\"veryfast\"></td></tr>";
     }).join("");
   }
@@ -1644,7 +1645,7 @@ select{font:inherit;font-size:12.5px;padding:5px;border-radius:6px;border:1px so
         var r = TIMINGS[i];
         tr.querySelectorAll("[data-ref]").forEach(function (td) {
           var p = P[td.dataset.ref] || {};
-          var s = String(p[r] || "");
+          var s = String(p[r.replace("briefing_min", "bmin").replace("briefing_max", "bmax")] || "");
           if (td.textContent !== s) td.textContent = s;
         });
       });
