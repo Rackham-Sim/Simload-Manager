@@ -186,6 +186,11 @@ label.chk{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--tex
 textarea.inp{height:64px;padding:6px;resize:none;width:100%;box-sizing:border-box;font-family:var(--f-body)}
 body.cm .bar > :not(.keep):not(.cm-only),body.cm .status{display:none!important}
 body:not(.cm) .cm-only{display:none!important}
+/* User manual (../Docs/manual.html) over the page, below the top bar; loaded on demand. */
+#man{position:fixed;left:0;right:0;bottom:0;z-index:9;display:flex;flex-direction:column;background:#0C0F13}
+#man[hidden]{display:none}
+#man iframe{flex:1;width:100%;border:0}
+.man-bar{display:flex;align-items:center;gap:8px;padding:6px 12px;border-bottom:1px solid var(--line)}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -195,6 +200,7 @@ body:not(.cm) .cm-only{display:none!important}
   <div class="top" id="top">
     <div><span class="brand">SLM</span><span class="ttl" data-i18n="placement.ui.title"></span></div>
     <div class="flex" style="gap:2px;flex-wrap:nowrap">
+    <button class="iconbtn txt" id="b-manual" data-i18n="manual.open"></button>
     <button class="iconbtn txt" id="b-font-dn" data-i18n-title="placement.ui.text_smaller">A−</button>
     <button class="iconbtn txt" id="b-font-up" data-i18n-title="placement.ui.text_larger">A+</button>
     <button class="iconbtn" id="b-close" data-i18n-title="placement.ui.close">
@@ -321,6 +327,10 @@ body:not(.cm) .cm-only{display:none!important}
     <span id="st-alerts"></span>
   </div>
 </div>
+<div id="man" hidden>
+  <div class="man-bar"><b data-i18n="manual.title"></b><span style="flex:1"></span>
+    <button class="btn small" id="man-ext" data-i18n="manual.browser"></button><button class="btn small" id="man-x" data-i18n="manual.close"></button></div>
+</div>
 <div class="ovl" id="ovl" hidden><div class="dlg" id="dlg"></div></div>
 
 <script>
@@ -380,6 +390,7 @@ body:not(.cm) .cm-only{display:none!important}
       polling = false;
       if (typeof r === "string") r = JSON.parse(r);
       if (r && r.door) { doorLive = r.door; updDoorLive(); }  // live door states (#SL59)
+      if (r && r.gpu && !r.aircraft) { gpuLive = r.gpu; updGpuLive(); }  // GPU condition values
       if (!r || r.v === undefined || r.v === version || !r.aircraft) { if (r && r.v !== undefined) version = r.v; return; }
       version = r.v;
       slm.onState(r);
@@ -549,7 +560,10 @@ body:not(.cm) .cm-only{display:none!important}
   function keep() { try { localStorage.setItem("slm.placement", JSON.stringify({ paths: ui.paths, snap: ui.snap, tab: ui.tab, font: ui.font, shotBg: ui.shotBg })); } catch (e) { /* none */ } }
 
   function profile() { return S && S.profile; }
-  function vehicles() { var p = profile(); return p && p.configs && p.configs[S.config] ? p.configs[S.config].vehicles || [] : []; }
+  function allVehicles() { var p = profile(); return p && p.configs && p.configs[S.config] ? p.configs[S.config].vehicles || [] : []; }
+  // SLM's GPU vehicle is out of the way (list, map) when the profile uses the aircraft's GPU or none; kept in the profile.
+  function gpuMode() { return S && S.gpu ? S.gpu.block.mode : "slm"; }
+  function vehicles() { var l = allVehicles(); return gpuMode() === "slm" ? l : l.filter(function (v) { return v.type !== "gpu"; }); }
   function vehicle(uid) { return vehicles().filter(function (v) { return v.uid === uid; })[0]; }
   function people() { var p = profile(); var pc = p && p.people ? p.people[S.config] : null; return { flows: (pc && pc.flows) || [], staff: (pc && pc.staff) || [], links: (pc && pc.links) || [] }; }
   function point(id) { return (S && S.points || []).filter(function (p) { return p.id === id; })[0]; }
@@ -652,6 +666,9 @@ body:not(.cm) .cm-only{display:none!important}
             '<span class="nm"><b>' + esc(typeName(v.type)) + " · " + esc((point(v.point) || {}).tag || v.point) + '</b><span class="st" style="color:' + st.col + '">' + esc(st.text) + "</span></span>" +
             '<span class="iconbtn" data-act="eye" data-id="' + esc(v.uid) + '" title="' + esc(t(v.hidden ? "placement.ui.show" : "placement.ui.hide")) + '">' + (v.hidden ? "◌" : "●") + "</span></button>";
         });
+        // Always one GPU row: its vehicle above, else this one (aircraft's GPU, none, or vehicle not placed yet).
+        if (c === "svc" && !vs.some(function (v) { return v.type === "gpu"; }))
+          h += pplRow("gpu", "gpu", t("placement.type.gpu"), t(gpuMode() === "slm" ? "placement.ui.gpu_not_placed" : "placement.ui.gpu_mode." + gpuMode()));
         h += "</div>";
       });
       el.innerHTML = h;
@@ -754,10 +771,11 @@ body:not(.cm) .cm-only{display:none!important}
     var sel = ui.sel;
     if (sel && sel.kind === "veh" && vehicle(sel.id)) h = inspVehicle(vehicle(sel.id));
     else if (sel && sel.kind === "pt" && point(sel.id)) h = inspPoint(point(sel.id));
+    else if (sel && sel.kind === "gpu") h = '<h3 style="color:' + CAT_COLOR.svc + '">' + esc(t("placement.type.gpu")) + "</h3>" + inspGpu();
     else if (sel && (sel.kind === "flow" || sel.kind === "staff")) h = inspPeople(sel);
     else h = inspConfig();
     el.innerHTML = h;
-    updDoorLive();
+    updDoorLive(); updGpuLive();
   }
   function inspConfig() {
     var i = (S.incomplete || {})[S.config] || {}, h = "<h3>" + esc(t("placement.config." + S.config)) + "</h3>";
@@ -868,7 +886,7 @@ body:not(.cm) .cm-only{display:none!important}
       esc(t(testing ? (S.preview.departing ? "placement.ui.test_vehicle" : "placement.ui.test_vehicle_leave") : "placement.ui.test_vehicle")) + '</button><span class="hint">' + esc(t("placement.ui.test_vehicle_hint")) + "</span></div>";
     h += '<div class="sec"><div class="flex"><button class="btn small" data-act="mirror">' + esc(t("placement.ui.mirror")) + '</button><button class="btn small" data-act="reset">' + esc(t("placement.ui.reset")) +
       '</button><button class="btn small" data-act="replace">' + esc(t("placement.ui.replace_model")) + '</button><button class="btn small danger" data-act="delete">' + esc(t("placement.ui.delete")) + "</button></div></div>";
-    return h;
+    return v.type === "gpu" ? h + inspGpu() : h;
   }
   function inspPoint(p) {
     var h = "<h3>" + esc(p.label) + ' <span class="mono" style="color:var(--muted)">' + esc(p.tag) + "</span></h3>";
@@ -976,6 +994,101 @@ body:not(.cm) .cm-only{display:none!important}
     Object.keys(doorXMode).forEach(function (k) { if (k.indexOf(p.id + ":") === 0) delete doorXMode[k]; });
     if (ex.length) d.extra = ex; else delete d.extra;
     return action("point_update", { id: p.id, door: d });
+  }
+  // Ground power (#SL40): "gpu" block of the profile, one for the three configurations (S.gpu.block; empty rows when the
+  // profile has none). Any change writes the whole block. New rows stay in the page until a name is typed.
+  var GPU_ACT = ["connect", "disconnect"], GPU_COND = ["in_place", "power_used", "ready"], gpuNew = {}, gpuLive = {};
+  // Examples in the empty fields: made-up names, or X-Plane's own; never those of an aircraft (Etienne, 2026-12-26).
+  var GPU_EG = { cmd: "author/aircraft/gpu_connect", set: "author/aircraft/gpu", in_place: "author/aircraft/gpu",
+    power_used: "sim/cockpit/electrical/gpu_on", ready: "sim/cockpit2/electrical/APU_N1_percent" };
+  function gpuRows(key) {
+    return (S.gpu.block[key] || []).concat(gpuNew[key] || []);
+  }
+  function inspGpu() {
+    if (!S.gpu) return "";
+    var mode = gpuMode(), h = '<div class="sec"><span class="lab">' + esc(t("placement.ui.gpu_title")) + '</span><div class="grid2"><span>' + esc(t("placement.ui.gpu_mode")) +
+      '</span><select class="sel" data-gpu="mode">' + ["slm", "aircraft", "none"].map(function (m) {
+        return '<option value="' + m + '"' + (m === mode ? " selected" : "") + ">" + esc(t("placement.ui.gpu_mode." + m)) + "</option>"; }).join("") + "</select></div>" +
+      '<span class="hint">' + esc(t("placement.ui.gpu_mode_help." + mode)) + " " + esc(t("placement.ui.gpu_all_configs")) + "</span>" +
+      '<div class="msg info">' + esc(t(S.gpu.custom ? "placement.ui.gpu_custom" : "placement.ui.gpu_empty")) + "</div>" +
+      '<div class="flex">' + (S.gpu.custom ? '<button class="btn small" data-act="gpu-reset">' + esc(t("placement.ui.gpu_reset")) + "</button>" : "") +
+      '<button class="btn small" data-act="gpu-manual">' + esc(t("placement.ui.gpu_manual")) + "</button></div></div>";
+    if (mode === "none") return h;
+    function input(key, i, f, val, ph, wide) {
+      return '<input class="inp' + (wide ? " wide" : "") + '" data-gpu="' + key + ":" + i + ":" + f + '" placeholder="' + esc(ph || "") + '" value="' + esc(val == null ? "" : String(val)) + '"' + (wide && val ? ' title="' + esc(String(val)) + '"' : "") + ">";
+    }
+    function index(key, i, r) { return "<span>" + esc(t("placement.ui.door_index")) + '</span><span class="flex">' + input(key, i, "index", r.index, "—") + "</span>"; }
+    function del(key, i) { return '<button class="btn small danger" data-act="gpu-del" data-x="' + key + ":" + i + '" title="' + esc(t("placement.ui.delete")) + '">×</button>'; }
+    function add(key, kind, lab) { return '<button class="btn small" data-act="gpu-add" data-x="' + key + ":" + kind + '">' + esc(t(lab)) + "</button>"; }
+    GPU_ACT.forEach(function (key) {
+      var rows = gpuRows(key);
+      h += '<div class="sec"><span class="lab">' + esc(t("placement.ui.gpu_row." + key)) + "</span>" + '<span class="hint">' + esc(t("placement.ui.gpu_help." + key)) + "</span>";
+      if (!rows.length) h += '<span class="hint">' + esc(t(mode === "aircraft" ? "placement.ui.gpu_no_action" : "placement.ui.gpu_no_action_slm")) + "</span>";
+      rows.forEach(function (r, i) {
+        var dref = r.dref !== undefined;
+        h += '<div class="grid2"><span>' + esc(t(dref ? "placement.ui.gpu_dref" : "placement.ui.gpu_cmd")) + '</span><span class="flex" style="flex-wrap:nowrap">' +
+          input(key, i, dref ? "dref" : "cmd", dref ? r.dref : r.cmd, t("placement.ui.gpu_eg", { v: dref ? GPU_EG.set : GPU_EG.cmd }), true) + del(key, i) + "</span>";
+        if (dref) h += "<span>" + esc(t("placement.ui.gpu_value")) + '</span><span class="flex">' + input(key, i, "value", r.value) + "</span>" + index(key, i, r);
+        if (i < rows.length - 1 || r.after_s) h += "<span>" + esc(t("placement.ui.door_after")) + "</span>" + input(key, i, "after_s", r.after_s, "0");
+        h += "</div>";
+      });
+      h += '<div class="flex">' + add(key, "cmd", "placement.ui.gpu_add_cmd") + add(key, "dref", "placement.ui.gpu_add_dref") +
+        ((S.gpu.block[key] || []).length ? '<button class="btn small" data-act="gpu-test" data-x="' + key + '">' + esc(t("placement.ui.gpu_test")) + "</button>" : "") + "</div></div>";
+    });
+    GPU_COND.forEach(function (key) {
+      var rows = gpuRows(key);
+      h += '<div class="sec"><span class="lab">' + esc(t("placement.ui.gpu_row." + key)) + "</span>" + '<span class="hint">' + esc(t("placement.ui.gpu_help." + key)) + "</span>";
+      if (!rows.length) h += key === "in_place" && mode === "aircraft" ? '<div class="msg warn">' + esc(t("placement.ui.gpu_no_in_place")) + "</div>"
+        : '<span class="hint">' + esc(t("placement.ui.gpu_default." + key)) + "</span>";
+      rows.forEach(function (r, i) {
+        if (i) h += '<span class="hint">' + esc(t("placement.ui.gpu_or")) + "</span>";
+        h += '<div class="grid2"><span>' + esc(t("placement.ui.gpu_dref")) + '</span><span class="flex" style="flex-wrap:nowrap">' + input(key, i, "dref", r.dref, t("placement.ui.gpu_eg", { v: GPU_EG[key] }), true) + del(key, i) + "</span>" +
+          "<span>" + esc(t("placement.ui.gpu_true_if")) + '</span><span class="flex"><select class="sel" style="width:auto" data-gpu="' + key + ":" + i + ':op">' + [[">=", "≥"], ["<=", "≤"], ["=", "="]].map(function (o) {
+            return '<option value="' + esc(o[0]) + '"' + (o[0] === (r.op || ">=") ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select>" +
+          input(key, i, "value", r.value) + "</span>" + index(key, i, r) + "</div>" +
+          (r.dref ? '<span class="hint" data-gpu-live="' + key + ":" + i + '"></span>' : "");
+      });
+      h += '<div class="flex">' + add(key, "dref", "placement.ui.gpu_add_dref") + "</div></div>";
+    });
+    return h + '<span class="hint">' + esc(t("placement.ui.gpu_hint")) + "</span>";
+  }
+  function gpuSend(b) { return action("gpu_update", { gpu: b }); }
+  function gpuChange(path, value) {
+    var b = clone(S.gpu.block), k = path.split(":"), key = k[0], i = +k[1], f = k[2];
+    if (path === "mode") { b.mode = value; return gpuSend(b); }
+    var saved = (b[key] || []).length, fresh = i >= saved, r = fresh ? gpuNew[key][i - saved] : b[key][i];
+    if (f === "cmd" || f === "dref") {
+      r[f] = String(value).trim();  // emptied: the row is dropped by the plugin
+      if (fresh && r[f]) { b[key].push(r); gpuNew[key].splice(i - saved, 1); }
+    } else if (f === "op") r.op = value;
+    else {
+      var n = parseFloat(String(value).replace(",", "."));
+      if (isNaN(n) || (f !== "value" && n < 0)) { if (f === "value") return renderInsp(); delete r[f]; }
+      else r[f] = f === "index" ? Math.round(n) : f === "after_s" ? Math.min(30, n) : n;
+    }
+    if (fresh && !r.cmd && !r.dref) return;  // no name yet: kept in the page
+    return gpuSend(b);
+  }
+  function gpuAdd(key, kind) {
+    var r = kind === "cmd" ? { cmd: "" } : { dref: "", value: key === "disconnect" ? 0 : 1 };
+    if (GPU_COND.indexOf(key) >= 0) r.op = ">=";
+    (gpuNew[key] = gpuNew[key] || []).push(r);
+    renderInsp();
+  }
+  function gpuDel(key, i) {
+    var b = clone(S.gpu.block), saved = b[key].length;
+    if (i >= saved) { gpuNew[key].splice(i - saved, 1); return renderInsp(); }
+    b[key].splice(i, 1);
+    return gpuSend(b);
+  }
+  function updGpuLive() {
+    document.querySelectorAll("[data-gpu-live]").forEach(function (el) {
+      var k = el.getAttribute("data-gpu-live").split(":"), r = gpuRows(k[0])[+k[1]], v = (gpuLive[k[0]] || [])[+k[1]];
+      if (!r) return;
+      if (typeof v !== "number") { el.textContent = t("placement.ui.gpu_live_none"); return; }
+      var ok = r.op === "<=" ? v <= r.value : r.op === "=" ? Math.abs(v - r.value) < 0.001 : v >= r.value;
+      el.textContent = t(ok ? "placement.ui.gpu_live_yes" : "placement.ui.gpu_live_no", { value: String(v) });
+    });
   }
   function updDoorLive() {
     var el = document.querySelector("[data-door-live]"), p = ui.sel && ui.sel.kind === "pt" ? point(ui.sel.id) : null;
@@ -1348,7 +1461,7 @@ body:not(.cm) .cm-only{display:none!important}
   svg.addEventListener("pointerup", endDrag);
   svg.addEventListener("pointercancel", endDrag);
   // Local echo until the plugin answers (no flicker at the end of a gesture).
-  function setVehicleLocal(v) { var list = vehicles(); for (var i = 0; i < list.length; i++) if (list[i].uid === v.uid) list[i] = v; }
+  function setVehicleLocal(v) { var list = allVehicles(); for (var i = 0; i < list.length; i++) if (list[i].uid === v.uid) list[i] = v; }
   function setPeopleLocal(p) { var pr = profile(); pr.people = pr.people || {}; pr.people[S.config] = p; }
 
   // ---- Play path (exception to the no-animation rule, spec 12.4, x4) ---------------
@@ -1406,6 +1519,11 @@ body:not(.cm) .cm-only{display:none!important}
       case "pt-delete": action("point_delete", { id: ui.sel.id }); ui.sel = null; break;
       case "door-open": case "door-close": action("door_test", { id: ui.sel.id, open: act === "door-open" }); break;
       case "door-x-add": doorXNew[ui.sel.id] = (doorXNew[ui.sel.id] || 0) + 1; renderInsp(); break;
+      case "gpu-add": gpuAdd(b.dataset.x.split(":")[0], b.dataset.x.split(":")[1]); break;
+      case "gpu-del": gpuDel(b.dataset.x.split(":")[0], +b.dataset.x.split(":")[1]); break;
+      case "gpu-test": action("gpu_test", { on: b.dataset.x === "connect" }); break;
+      case "gpu-manual": manual("ed-gpu"); break;
+      case "gpu-reset": gpuNew = {}; gpuSend(null); break;
       case "door-x-del": doorXDelete(point(ui.sel.id), +b.dataset.x); break;
       case "add-flow": addFlow(); break;
       case "cnode-del": case "cnode-ins":
@@ -1484,6 +1602,8 @@ body:not(.cm) .cm-only{display:none!important}
       if (!isNaN(num)) n[nf] = num;
       return updRoute(v, r);
     }
+    var gf = el.getAttribute("data-gpu");
+    if (gf && S.gpu) return gpuChange(gf, el.value);
     var dx = el.getAttribute("data-door-x");
     if (dx && ui.sel && ui.sel.kind === "pt" && point(ui.sel.id)) return doorXChange(point(ui.sel.id), +dx.split(":")[0], dx.split(":")[1], el.value);
     var df = el.getAttribute("data-door");
@@ -1640,6 +1760,25 @@ body:not(.cm) .cm-only{display:none!important}
     closeDialog();
   }
 
+  // ---- User manual ---------------------------------------------------------------------
+  // Shown in the page (iframe removed when closed); anchor: chapter id without its language prefix, null = close.
+  function manual(anchor) {
+    var m = document.getElementById("man"), f = m.querySelector("iframe"), lang = t("manual.lang");
+    if (f) f.remove();
+    m.hidden = anchor === null;
+    if (!m.hidden) {
+      m.style.top = document.querySelector(".top").offsetHeight + "px";
+      f = document.createElement("iframe");
+      f.src = "../Docs/manual.html?lang=" + lang + (anchor ? "#" + lang + "-" + anchor : "");
+      m.appendChild(f);
+    }
+  }
+  document.getElementById("b-manual").addEventListener("click", function () { manual(document.getElementById("man").hidden ? "" : null); });
+  document.getElementById("man-x").addEventListener("click", function () { manual(null); });
+  document.getElementById("man-ext").addEventListener("click", function () { win("manual"); });
+  // Click inside the manual: the keyboard goes back to X-Plane, as for the page itself (#SL24).
+  window.addEventListener("message", function (e) { if (e.data === "slm-release") win("release"); });
+
   // ---- Buttons ---------------------------------------------------------------------
   $("b-close").addEventListener("click", function () { win("close"); });
   function setFont(v) {  // text size of the panels, 80..160 %
@@ -1744,6 +1883,12 @@ body:not(.cm) .cm-only{display:none!important}
   }
   function cmItem(id) { return (C().list.profiles || []).filter(function (p) { return p.id === id; })[0]; }
   function cmDate(iso) { return iso ? String(iso).slice(0, 10) : ""; }
+  // Box of the commands / datarefs a profile uses (doors, ground power); orange when it acts on the aircraft.
+  function cmNamesBox(title, hint, d, first) {
+    var rows = (first || []).concat([["placement.community.doors_commands", d.commands], ["placement.community.doors_writes", d.writes], ["placement.community.doors_reads", d.reads]]).filter(function (r) { return r[1].length; });
+    return '<div class="cm-box' + (d.commands.length || d.writes.length ? " doors" : "") + '"><span class="lab">' + esc(t(title)) + '</span><span class="hint">' + esc(t(hint)) + '</span><div class="cm-drefs">' +
+      rows.map(function (r) { return '<span class="k">' + esc(t(r[0])) + '</span><span class="v">' + r[1].map(esc).join("<br>") + "</span>"; }).join("") + "</div></div>";
+  }
   function cmDoorsAny(d) { return d && (d.commands.length || d.writes.length || d.reads.length); }
   function cmMsg() {
     var m = S.message && S.message.key && S.message.key.indexOf("placement.community.") === 0 ? S.message : C().message;
@@ -1802,11 +1947,8 @@ body:not(.cm) .cm-only{display:none!important}
         : '<div class="hint">' + esc(t("placement.community.config_empty")) + "</div>") + "</div>";
     }).join("") + "</div></div>";
     var d = it.doors || { commands: [], writes: [], reads: [] };
-    if (cmDoorsAny(d)) {
-      var rows = [["placement.community.doors_commands", d.commands], ["placement.community.doors_writes", d.writes], ["placement.community.doors_reads", d.reads]].filter(function (r) { return r[1].length; });
-      h += '<div class="cm-box' + (d.commands.length || d.writes.length ? " doors" : "") + '"><span class="lab">' + esc(t("placement.community.doors")) + '</span><span class="hint">' + esc(t("placement.community.doors_hint")) + '</span><div class="cm-drefs">' +
-        rows.map(function (r) { return '<span class="k">' + esc(t(r[0])) + '</span><span class="v">' + r[1].map(esc).join("<br>") + "</span>"; }).join("") + "</div></div>";
-    }
+    if (cmDoorsAny(d)) h += cmNamesBox("placement.community.doors", "placement.community.doors_hint", d);
+    if (it.gpu) h += cmNamesBox("placement.ui.gpu_title", "placement.community.gpu_hint", it.gpu, [["placement.ui.gpu_mode", [t("placement.ui.gpu_mode." + it.gpu.mode)]]]);
     var loc = it.local, dl;
     if (!loc) dl = '<button class="btn primary" data-cm="download"' + (c.busy ? " disabled" : "") + ">" + esc(t("placement.community.download")) + "</button>";
     else if (loc.version < it.version) dl = '<button class="btn primary" data-cm="update"' + (c.busy ? " disabled" : "") + ">" + esc(t("placement.community.update", { version: it.version })) + "</button>";
@@ -1993,6 +2135,7 @@ body:not(.cm) .cm-only{display:none!important}
   slm.onLangs = function () {};
   slm.onState = function (st) {
     var firstAircraft = !S || S.aircraft.acf_file !== st.aircraft.acf_file;
+    if (firstAircraft || S.file !== st.file) gpuNew = {};
     if (ui.drag || nudge) { version = -1; return; }  // never replace the state under a gesture; asked again next poll
     S = st;
     var m = S.message;
@@ -2000,7 +2143,10 @@ body:not(.cm) .cm-only{display:none!important}
       ui.sel = { kind: "veh", id: m.vars.uid };
       ui.placed = m.vars.uid;  // le message reste dans l'etat : selectionne une seule fois
     }
-    if (ui.sel && ui.sel.kind === "veh" && !vehicle(ui.sel.id)) ui.sel = null;
+    // The GPU vehicle selected leaves the list with the mode: its panel stays open on the GPU row, and back.
+    if (ui.sel && ui.sel.kind === "veh" && !vehicle(ui.sel.id)) ui.sel = gpuMode() !== "slm" && allVehicles().some(function (v) { return v.uid === ui.sel.id; }) ? { kind: "gpu", id: "gpu" } : null;
+    else if (ui.sel && ui.sel.kind === "gpu" && vehicles().some(function (v) { return v.type === "gpu"; }))
+      ui.sel = { kind: "veh", id: vehicles().filter(function (v) { return v.type === "gpu"; })[0].uid };
     if (firstAircraft) recenter();
     if (ui.mode === "cm") { renderAll(); return; }  // its inputs are static: no fight with the user's typing
     if (document.activeElement && typingField(document.activeElement)) { renderBar(); renderConfigs(); renderList(); renderStatus(); renderMap(); return; }  // don't fight the user's typing

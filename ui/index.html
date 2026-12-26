@@ -356,6 +356,11 @@ select{font:inherit;font-size:12.5px;padding:5px;border-radius:6px;border:1px so
   .op > :nth-child(n+3),.op .wide{grid-column:2}
   .ls-table-box{overflow-x:auto;padding:4px 10px 8px}
 }
+/* User manual (../Docs/manual.html) over the page, below the top bar; loaded on demand. */
+#man{position:fixed;left:0;right:0;bottom:0;z-index:9;display:flex;flex-direction:column;background:#0C0F13}
+#man[hidden]{display:none}
+#man iframe{flex:1;width:100%;border:0}
+.man-bar{display:flex;align-items:center;gap:8px;padding:6px 12px;border-bottom:1px solid var(--line)}
 /* No prefers-reduced-motion override: Windows "show animations" off (common on
    sim PCs for performance) would disable them, and Etienne wants them. */
 </style>
@@ -371,11 +376,17 @@ select{font:inherit;font-size:12.5px;padding:5px;border-radius:6px;border:1px so
     <button class="tab" role="tab" data-tab="settings" aria-selected="false" data-i18n="tab.settings"></button>
   </nav>
   <span class="wctl">
+    <button class="btn small" id="b-manual" data-i18n="manual.open"></button>
     <button class="wbtn close" data-win="close" data-i18n-title="win.close">
       <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3 3 13"/></svg>
     </button>
   </span>
 </header>
+
+<div id="man" hidden>
+  <div class="man-bar"><b data-i18n="manual.title"></b><span style="flex:1"></span>
+    <button class="btn small" id="man-ext" data-i18n="manual.browser"></button><button class="btn small" id="man-x" data-i18n="manual.close"></button></div>
+</div>
 
 <div class="banner warn" id="packs" hidden role="status">
   <span class="msg" id="packs-msg"></span>
@@ -605,7 +616,7 @@ select{font:inherit;font-size:12.5px;padding:5px;border-radius:6px;border:1px so
             <button class="sw" role="switch" data-key="no_chocks"></button></div>
           <div class="set-head label" data-i18n="set.gpu_head"></div>
           <div class="set-row"><div><div class="h" data-i18n="set.gpu"></div><div class="d" data-i18n="set.gpu.d"></div></div>
-            <button class="sw" role="switch" data-key="gpu_enabled"></button></div>
+          </div>
           <div class="set-row sub" id="row-gpu-toliss"><div><div class="h" data-i18n="set.gpu_toliss"></div><div class="d" data-i18n="set.gpu_toliss.d"></div></div>
             <button class="sw" role="switch" data-key="gpu_toliss_early"></button></div>
           <div class="set-head label" data-i18n="set.beacons_head"></div>
@@ -1843,6 +1854,7 @@ select{font:inherit;font-size:12.5px;padding:5px;border-radius:6px;border:1px so
     var h = top.getBoundingClientRect().height + main.getBoundingClientRect().height;
     if (scale !== 1 && Math.abs(top.getBoundingClientRect().height - top.offsetHeight) < 0.5) h *= scale;
     h += 2;  // window border (html)
+    if (!document.getElementById("man").hidden) h = Math.max(h, 760);  // room to read the manual
     h = Math.ceil(h);
     if ((!fitReset && Math.abs(h - lastFit) < 3) || !window.xplane || typeof xplane.slmFit !== "function") return;
     lastFit = h;
@@ -1893,6 +1905,27 @@ select{font:inherit;font-size:12.5px;padding:5px;border-radius:6px;border:1px so
   document.addEventListener("mouseup", drop);
   document.addEventListener("mousemove", function (e) { if (dragging && !(e.buttons & 1)) drop(); });
   window.addEventListener("blur", drop);
+
+  // ---- User manual ---------------------------------------------------------------------
+  // Shown in the page (iframe removed when closed); anchor: chapter id without its language prefix, null = close.
+  function manual(anchor) {
+    var m = document.getElementById("man"), f = m.querySelector("iframe"), lang = t("manual.lang");
+    if (f) f.remove();
+    m.hidden = anchor === null;
+    if (!m.hidden) {
+      m.style.top = document.querySelector(".top").offsetHeight + "px";
+      f = document.createElement("iframe");
+      f.src = "../Docs/manual.html?lang=" + lang + (anchor ? "#" + lang + "-" + anchor : "");
+      m.appendChild(f);
+    }
+    fitReset = true;
+    reportHeight();
+  }
+  document.getElementById("b-manual").addEventListener("click", function () { manual(document.getElementById("man").hidden ? "" : null); });
+  document.getElementById("man-x").addEventListener("click", function () { manual(null); });
+  document.getElementById("man-ext").addEventListener("click", function () { win("manual"); });
+  // Click inside the manual: the keyboard goes back to X-Plane, as for the page itself (#SL24).
+  window.addEventListener("message", function (e) { if (e.data === "slm-release") win("release"); });
 
   // Keyboard (#SL24, #SL25): X-Plane gives it to the page on every click; the
   // plugin hands it back (views, key bindings) except while typing in a field.
