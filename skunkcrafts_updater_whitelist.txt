@@ -1,8 +1,8 @@
 INSTALL.txt|33464522
 compact/compact.html|759949289
 Docs/manual.html|3658943766
-lin_x64/SimLoadManager.xpl|1619482863
-lua/SimLoadManager.lua|2584904459
+lin_x64/SimLoadManager.xpl|4010227874
+lua/SimLoadManager.lua|1923807043
 lua/SLM-Data/aircraft.json|2200475283
 lua/SLM-Data/events.json|2099986479
 lua/SLM-Data/Music/README.txt|3752968365
@@ -43,7 +43,7 @@ lua/SLM-Data/SimLoad-Manager-Sounds/start_loading_cargo.wav|4281837300
 lua/SLM-Data/SimLoad-Manager-Sounds/start_unboarding_passengers.wav|3201569055
 lua/SLM-Data/SimLoad-Manager-Sounds/start_unloading_all.wav|937472384
 lua/SLM-Data/SimLoad-Manager-Sounds/start_unloading_cargo.wav|992645988
-mac_x64/SimLoadManager.xpl|142563134
+mac_x64/SimLoadManager.xpl|338150630
 panels/README.txt|4241158101
 panels/bus/template.png|291110645
 panels/bus/generic/panel_bus_aurelia_hotels.png|49050288
