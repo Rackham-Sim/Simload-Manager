@@ -870,7 +870,7 @@
 
   "placement.community.mode_editor": "Editor",
   "placement.community.mode_community": "Community",
-  "placement.community.bar_hint": "Profiles shared for this aircraft",
+  "placement.community.bar_hint": "Profiles shared by users",
   "placement.community.refresh": "Refresh",
   "placement.community.your_name": "Your community name",
   "placement.community.name_hint": "Needed to publish, vote and report. 3 to 24 letters, digits, . _ -",
@@ -1005,5 +1005,11 @@
   "placement.community.err.bad_notes": "Version note too long (200 characters max).",
   "placement.community.flows_one": "1 passenger flow",
   "placement.community.staff_one": "1 staff member",
-  "placement.community.count_one": "1 profile"
+  "placement.community.count_one": "1 profile",
+  "placement.community.scope_aircraft": "This aircraft",
+  "placement.community.scope_all": "All aircraft",
+  "placement.community.search_ph": "Aircraft, ICAO, name, author",
+  "placement.community.no_result": "No profile matches the search.",
+  "placement.community.more": "Only the first {n} are shown: refine the search.",
+  "placement.community.other_aircraft": "Profile for another aircraft: {name} ({acf}). Once downloaded, it is offered when you load that aircraft."
 }

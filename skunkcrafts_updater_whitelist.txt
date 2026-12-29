@@ -1,8 +1,8 @@
-INSTALL.txt|33464522
+INSTALL.txt|1407440688
 compact/compact.html|759949289
-Docs/manual.html|3658943766
-lin_x64/SimLoadManager.xpl|4010227874
-lua/SimLoadManager.lua|1923807043
+Docs/manual.html|767640947
+lin_x64/SimLoadManager.xpl|2453639189
+lua/SimLoadManager.lua|3932567271
 lua/SLM-Data/aircraft.json|2200475283
 lua/SLM-Data/events.json|2099986479
 lua/SLM-Data/Music/README.txt|3752968365
@@ -43,7 +43,7 @@ lua/SLM-Data/SimLoad-Manager-Sounds/start_loading_cargo.wav|4281837300
 lua/SLM-Data/SimLoad-Manager-Sounds/start_unboarding_passengers.wav|3201569055
 lua/SLM-Data/SimLoad-Manager-Sounds/start_unloading_all.wav|937472384
 lua/SLM-Data/SimLoad-Manager-Sounds/start_unloading_cargo.wav|992645988
-mac_x64/SimLoadManager.xpl|338150630
+mac_x64/SimLoadManager.xpl|3617995432
 panels/README.txt|4241158101
 panels/bus/template.png|291110645
 panels/bus/generic/panel_bus_aurelia_hotels.png|49050288
@@ -59,7 +59,7 @@ panels/stairs/generic/panel_lumivale_travel.png|1645920944
 panels/stairs/generic/panel_northwind_express.png|19336501
 panels/stairs/generic/panel_slm_simloadmanager.png|2581056764
 panels/stairs/generic/panel_vela_mobile.png|259573056
-placement/placement.html|1729166757
+placement/placement.html|1082083648
 profiles/README.txt|3088371462
 sounds/H1_pompe_demarrage.wav|900280680
 sounds/H1_pompe_hydraulique.wav|1338011171
@@ -96,9 +96,9 @@ sounds/X2_pas_escalier_metal_v8.wav|2688232065
 sounds/X2_pas_escalier_metal_v9.wav|437842168
 sounds/sounds.json|3137823573
 ui/index.html|371349896
-ui/lang/de.json|2901996715
-ui/lang/en.json|1061659563
-ui/lang/es.json|1743268032
-ui/lang/fr.json|570991701
-ui/lang/it.json|232028183
-win_x64/SimLoadManager.xpl|750832710
+ui/lang/de.json|2524574840
+ui/lang/en.json|1742484029
+ui/lang/es.json|1017615384
+ui/lang/fr.json|689158770
+ui/lang/it.json|705630427
+win_x64/SimLoadManager.xpl|3714875570

@@ -870,7 +870,7 @@
 
   "placement.community.mode_editor": "Editor",
   "placement.community.mode_community": "Community",
-  "placement.community.bar_hint": "Profili condivisi per questo aereo",
+  "placement.community.bar_hint": "Profili condivisi dagli utenti",
   "placement.community.refresh": "Aggiorna",
   "placement.community.your_name": "Il suo nome nella community",
   "placement.community.name_hint": "Necessario per pubblicare, votare e segnalare. Da 3 a 24 lettere, cifre, . _ -",
@@ -1005,5 +1005,11 @@
   "placement.community.err.bad_notes": "Nota di versione troppo lunga (200 caratteri max).",
   "placement.community.flows_one": "1 flusso di passeggeri",
   "placement.community.staff_one": "1 addetto",
-  "placement.community.count_one": "1 profilo"
+  "placement.community.count_one": "1 profilo",
+  "placement.community.scope_aircraft": "Questo aereo",
+  "placement.community.scope_all": "Tutti gli aerei",
+  "placement.community.search_ph": "Aereo, ICAO, nome, autore",
+  "placement.community.no_result": "Nessun profilo corrisponde alla ricerca.",
+  "placement.community.more": "Sono mostrati solo i primi {n}: affini la ricerca.",
+  "placement.community.other_aircraft": "Profilo per un altro aereo: {name} ({acf}). Una volta scaricato, verrà proposto quando caricherà quell'aereo."
 }

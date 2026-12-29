@@ -870,7 +870,7 @@
 
   "placement.community.mode_editor": "Editor",
   "placement.community.mode_community": "Community",
-  "placement.community.bar_hint": "Geteilte Profile für dieses Flugzeug",
+  "placement.community.bar_hint": "Von Nutzern geteilte Profile",
   "placement.community.refresh": "Aktualisieren",
   "placement.community.your_name": "Ihr Community-Name",
   "placement.community.name_hint": "Zum Veröffentlichen, Abstimmen und Melden nötig. 3 bis 24 Buchstaben, Ziffern, . _ -",
@@ -1005,5 +1005,11 @@
   "placement.community.err.bad_notes": "Versionshinweis zu lang (max. 200 Zeichen).",
   "placement.community.flows_one": "1 Passagierfluss",
   "placement.community.staff_one": "1 Mitarbeiter",
-  "placement.community.count_one": "1 Profil"
+  "placement.community.count_one": "1 Profil",
+  "placement.community.scope_aircraft": "Dieses Flugzeug",
+  "placement.community.scope_all": "Alle Flugzeuge",
+  "placement.community.search_ph": "Flugzeug, ICAO, Name, Autor",
+  "placement.community.no_result": "Kein Profil passt zur Suche.",
+  "placement.community.more": "Nur die ersten {n} werden angezeigt: Verfeinern Sie die Suche.",
+  "placement.community.other_aircraft": "Profil für ein anderes Flugzeug: {name} ({acf}). Nach dem Herunterladen wird es angeboten, wenn Sie dieses Flugzeug laden."
 }
